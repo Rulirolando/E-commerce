@@ -17,26 +17,6 @@ export default function RootLayout({
   return (
     <html lang="id" suppressHydrationWarning>
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  const storage = localStorage.getItem('theme-storage');
-                  if (storage) {
-                    const parsed = JSON.parse(storage);
-                    if (parsed.state && parsed.state.isDarkMode === true) {
-                      document.documentElement.classList.add('dark');
-                    } else {
-                      document.documentElement.classList.remove('dark');
-                    }
-                  }
-                } catch (e) {}
-              })();
-            `,
-          }}
-        />
-
         <Script
           src="https://app.sandbox.midtrans.com/snap/snap.js"
           data-client-key={process.env.MIDTRANS_CLIENT_KEY}

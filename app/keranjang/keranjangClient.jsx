@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Navbar from "../components/navbar";
 import { useSession } from "next-auth/react";
@@ -10,20 +10,6 @@ export default function KeranjangPage() {
   const { data: session, status } = useSession();
   const currentUser = session;
   const queryClient = useQueryClient();
-
-  // Memuat Script Midtrans Snap secara dinamis agar window.snap selalu tersedia
-  useEffect(() => {
-    const midtransUrl = "https://app.sandbox.midtrans.com/snap/snap.js";
-    const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || "";
-
-    if (document.querySelector(`script[src="${midtransUrl}"]`)) return;
-
-    const script = document.createElement("script");
-    script.src = midtransUrl;
-    script.setAttribute("data-client-key", clientKey);
-    script.async = true;
-    document.body.appendChild(script);
-  }, []);
 
   const { data: keranjang = { items: [] } } = useQuery({
     queryKey: ["cart", currentUser?.user?.id],
