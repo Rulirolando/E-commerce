@@ -533,9 +533,10 @@ export default function SellerDashboardPage() {
                 <Image
                   src={fotoToko}
                   alt="Preview Toko"
+                  loading="eager"
                   width={90}
                   height={90}
-                  className="w-20 h-20 object-cover rounded-full mt-2 border border-slate-700"
+                  className="w-20 h-20 object-contain rounded-full mt-2 border border-slate-700"
                 />
               )}
             </div>
@@ -762,9 +763,10 @@ export default function SellerDashboardPage() {
                 <Image
                   src={variasi.gambar}
                   alt="Preview"
+                  loading="eager"
                   width={100}
                   height={100}
-                  className="w-24 h-24 object-cover rounded-lg border border-slate-700"
+                  className="w-24 h-24 object-contain rounded-lg border border-slate-700"
                 />
               )}
 
@@ -1118,8 +1120,9 @@ export default function SellerDashboardPage() {
                               src={imageUrl}
                               alt={order.nama || "Gambar Produk"}
                               fill
+                              loading="eager"
                               sizes="80px"
-                              className="object-cover"
+                              className="object-contain"
                             />
                           </div>
                           <div className="min-w-0">

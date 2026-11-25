@@ -197,6 +197,7 @@ function ChatContent() {
               <Image
                 src={product.gambar}
                 alt={product.nama}
+                loading="eager"
                 width={60}
                 height={60}
                 className="w-14 h-14 object-cover rounded-lg border border-slate-200 dark:border-slate-700"

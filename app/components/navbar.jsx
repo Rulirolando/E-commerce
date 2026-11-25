@@ -30,7 +30,7 @@ export default function Navbar({ className = "", currentUser }) {
   } = useChatStore();
 
   const user = currentUser?.user;
-  console.log("Navbar user:", user);
+  // console.log("Navbar user:", user);
   const userId = user?.id;
   const isLoggedIn = Boolean(userId);
 

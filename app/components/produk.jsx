@@ -77,12 +77,13 @@ export default function ShowProduk({ produkSelected }) {
               src={
                 selectedImage ||
                 produkSelected.variations?.[0]?.images?.[0]?.img ||
-                "/placeholder.png"
+                ""
               }
               alt={produkSelected.nama || "Produk"}
               fill
+              loading="eager"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              className="object-cover rounded-2xl"
+              className="object-contain rounded-2xl"
             />
           </div>
 
@@ -91,12 +92,13 @@ export default function ShowProduk({ produkSelected }) {
             {produkSelected.variations?.map((p, index) => (
               <Image
                 key={p.id || index}
-                src={p.images?.[0]?.img || "/placeholder.png"}
+                src={p.images?.[0]?.img || ""}
                 alt={produkSelected.nama || "Variasi"}
                 width={50}
                 height={50}
+                loading="eager"
                 onClick={() => setSelectedImage(p.images?.[0]?.img)}
-                className={`object-cover rounded-2xl cursor-pointer w-16 h-16 border-2 ${
+                className={`object-contain rounded-2xl cursor-pointer w-16 h-16 border-2 ${
                   selectedImage === p.images?.[0]?.img
                     ? "border-blue-500"
                     : "border-transparent dark:border-slate-700"

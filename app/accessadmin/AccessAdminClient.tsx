@@ -533,7 +533,8 @@ export default function AccessAdminClient() {
                         <Image
                           src={image}
                           alt={product.nama}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-contain"
+                          loading="eager"
                           width={300}
                           height={300}
                         />
@@ -665,6 +666,7 @@ function OrdersTable({ orders }: { orders: AdminOrder[] }) {
               {image ? (
                 <Image
                   src={image}
+                  loading="eager"
                   width={300}
                   height={300}
                   alt={product?.nama ?? order.nama ?? "Foto produk"}

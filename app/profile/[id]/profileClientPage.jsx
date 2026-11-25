@@ -311,8 +311,9 @@ export default function ProfilePage({ userId, currentUser }) {
                   src={produk.gambar}
                   width={100}
                   height={100}
+                  loading="eager"
                   alt="foto barang"
-                  className="object-cover w-30 h-30 rounded-md"
+                  className="object-contain w-30 h-30 rounded-md"
                 />
                 <div className="flex flex-col ml-3 dark:text-slate-200">
                   <h1 className="font-normal text-sm">{produk.nama}</h1>
@@ -396,13 +397,12 @@ export default function ProfilePage({ userId, currentUser }) {
           <div className="flex flex-col items-center">
             <Image
               id={user.id}
-              src={
-                currentUser?.user?.image || user?.imgProfile || "/no-image.png"
-              }
+              src={currentUser?.user?.image || user?.imgProfile || ""}
               alt="Profile"
+              loading="eager"
               width={50}
               height={50}
-              className="w-16 h-16 rounded-full mb-4 border-transparent dark:border-slate-700 shadow-sm object-cover"
+              className="w-16 h-16 rounded-full mb-4 border-transparent dark:border-slate-700 shadow-sm object-contain"
               referrerPolicy="no-referrer"
             />
             <h2 className="font-light text-sm text-gray-500 dark:text-slate-400">

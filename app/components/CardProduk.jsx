@@ -36,7 +36,8 @@ export default function CardProduk({
             width={100}
             height={100}
             alt="foto barang"
-            className="object-cover w-full h-35 rounded-md text-center dark:bg-slate-700"
+            loading="eager"
+            className="object-contain w-full h-35 rounded-md text-center dark:bg-slate-700"
           ></Image>
           <div className="absolute top-0 right-0  rounded-full">
             <IoHeart

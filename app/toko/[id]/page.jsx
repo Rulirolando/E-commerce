@@ -63,11 +63,12 @@ export default function PublicStorePage({ params }) {
         {/* Header Toko */}
         <div className=" border bg-blue-100 dark:bg-slate-950 rounded-2xl p-6 shadow-md flex flex-col sm:flex-row items-center gap-6">
           <Image
-            src={store?.fotoToko || store?.user?.imgProfile || "/no-image.png"}
+            src={store?.fotoToko || store?.user?.imgProfile || ""}
             alt="Logo Toko"
+            loading="eager"
             width={120}
             height={120}
-            className="w-28 h-28 rounded-full object-cover border-2 border-indigo-500 shadow"
+            className="w-28 h-28 rounded-full object-contain border-2 border-indigo-500 shadow"
           />
           <div className="flex-1 text-center sm:text-left space-y-2">
             <h1 className="text-2xl font-bold dark:text-slate-400 text-black">

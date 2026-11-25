@@ -60,6 +60,7 @@ export default function Home({ currentUser }) {
             src={foto}
             alt={kategoriList[key].deskripsi}
             width={300}
+            loading="eager"
             height={300}
             className="w-full h-full object-cover transition hover:-translate-y-1 hover:scale-105 duration-300 rounded-lg"
           />
@@ -128,7 +129,8 @@ export default function Home({ currentUser }) {
             alt="logo"
             width={100}
             height={100}
-            className="w-full h-1/2 object-cover dark:brightness-75 transition-all"
+            className="w-full h-1/2 object-contain dark:brightness-75 transition-all"
+            loading="eager"
           ></Image>
           <div className="absolute top-1/4 left-30 w-1/2 space-y-4 text-white">
             <h1 className="text-5xl font-bold">

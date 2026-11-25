@@ -223,7 +223,8 @@ export default function KeranjangPage() {
                       alt={item.variant.product.nama}
                       width={64}
                       height={64}
-                      className="rounded object-cover w-16 h-16"
+                      loading="eager"
+                      className="rounded object-contain w-16 h-16"
                     />
                     <p className="font-semibold">{item.variant.product.nama}</p>
                   </div>

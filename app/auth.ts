@@ -42,7 +42,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const user = await prisma.user.findUnique({ where: { email } });
         if (!user || !user.password || !user.emailVerified) {
-          console.log("[authorize] user tidak ada / belum verifikasi");
+          // console.log("[authorize] user tidak ada / belum verifikasi");
           return null;
         }
 
@@ -50,7 +50,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // KHUSUS PENJUAL (Login via Bypass OTP Gmail yang divalidasi API seller)
         // =========================================================================
         if (password === "SELLER_OTP_BYPASS") {
-          console.log("[authorize] Sesi login penjual terdeteksi via OTP");
+          //console.log("[authorize] Sesi login penjual terdeteksi via OTP");
           return {
             id: user.id,
             email: user.email,
@@ -64,9 +64,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (user.role === "SUPER_ADMIN" || user.role === "ADMIN") {
           // Pastikan format OTP 6 digit valid
           if (!/^\d{6}$/.test(otp)) {
-            console.log(
-              "[authorize] OTP admin/super_admin tidak valid formatnya",
-            );
+            // console.log(
+            // "[authorize] OTP admin/super_admin tidak valid formatnya",
+            //  );
             return null;
           }
 
@@ -80,9 +80,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             rec.attempts >= 3 ||
             rec.expiresAt <= new Date()
           ) {
-            console.log(
+            /*  console.log(
               "[authorize] record OTP admin/super_admin bermasalah/kedaluwarsa",
-            );
+            ); */
             return null;
           }
 
@@ -91,7 +91,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           const otpMatch = a.length === b.length && timingSafeEqual(a, b);
 
           if (!otpMatch) {
-            console.log("[authorize] OTP admin/super_admin tidak cocok");
+            //console.log("[authorize] OTP admin/super_admin tidak cocok");
             return null;
           }
 
@@ -109,28 +109,28 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         if (!email || !password || !/^\d{6}$/.test(otp)) {
-          console.log("[authorize] input tidak valid", {
+          /* console.log("[authorize] input tidak valid", {
             email: !!email,
             password: !!password,
             otpLength: otp.length,
-          });
+          }); */
           return null;
         }
 
         if (user.loginLockedUntil && user.loginLockedUntil > new Date()) {
-          console.log("[authorize] akun terkunci");
+          //console.log("[authorize] akun terkunci");
           return null;
         }
 
         const validPassword = await bcrypt.compare(password, user.password);
         if (!validPassword) {
-          console.log("[authorize] password salah");
+          // console.log("[authorize] password salah");
           return null;
         }
 
         const rec = await prisma.otp.findUnique({ where: { email } });
 
-        console.log("[authorize] Cek data OTP:", {
+        /*  console.log("[authorize] Cek data OTP:", {
           ditemukan: !!rec,
           typeDb: rec?.type,
           codeDb: rec?.code,
@@ -138,7 +138,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           expiresAt: rec?.expiresAt,
           sekarang: new Date(),
         });
-
+ */
         if (
           !rec ||
           rec.type !== "LOGIN" ||
@@ -146,13 +146,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           rec.attempts >= 3 ||
           rec.expiresAt <= new Date()
         ) {
-          console.log("[authorize] record OTP bermasalah", {
+          /*  console.log("[authorize] record OTP bermasalah", {
             ada: !!rec,
             type: rec?.type,
             blocked: rec?.blocked,
             attempts: rec?.attempts,
             expiresAt: rec?.expiresAt,
-          });
+          }); */
           return null;
         }
 
@@ -161,7 +161,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const otpMatch = a.length === b.length && timingSafeEqual(a, b);
 
         if (!otpMatch) {
-          console.log("[authorize] OTP tidak cocok");
+          //console.log("[authorize] OTP tidak cocok");
           const attempts = rec.attempts + 1;
           await prisma.otp.update({
             where: { id: rec.id },

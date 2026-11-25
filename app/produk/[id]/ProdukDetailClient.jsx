@@ -310,8 +310,9 @@ export default function ProdukDetail({ id }) {
                 src={selectedImage || allImg[0]}
                 alt={produkChose.nama || "produk-image"}
                 fill
+                loading="eager"
                 unoptimized
-                className="object-cover rounded-lg"
+                className="object-contain rounded-lg"
               />
             </div>
 
@@ -323,8 +324,9 @@ export default function ProdukDetail({ id }) {
                     alt={`${produkChose.nama}-${index}`}
                     width={64}
                     height={64}
+                    loading="eager"
                     unoptimized
-                    className={`object-cover rounded-lg w-16 h-16 border-2 cursor-pointer ${
+                    className={`object-contain rounded-lg w-16 h-16 border-2 cursor-pointer ${
                       selectedImage === img
                         ? "border-blue-500"
                         : "border-transparent dark:border-slate-700"
