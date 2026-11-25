@@ -125,7 +125,7 @@ export default function Navbar({ className = "", currentUser }) {
 
   return (
     <div
-      className={`w-full h-20 bg-[#3C467B] flex justify-between items-center px-10 text-white dark:bg-slate-900 dark:text-white transition-colors duration-300 ${className}`}
+      className={`w-full h-20 bg-[#3C467B] flex justify-between items-center px-5 text-white dark:bg-slate-900 dark:text-white transition-colors duration-300 ${className}`}
     >
       <h1
         className="text-4xl font-semibold cursor-pointer"
@@ -141,7 +141,7 @@ export default function Navbar({ className = "", currentUser }) {
       <button
         onClick={toggleDarkMode}
         aria-label="Toggle Dark Mode"
-        className="text-2xl p-2 rounded-full hover:bg-slate-700 transition-colors duration-300"
+        className="text-2xl rounded-full hover:bg-slate-700 transition-colors duration-300"
       >
         {isDarkMode ? <IoSunny /> : <IoMoon />}
       </button>
@@ -155,7 +155,7 @@ export default function Navbar({ className = "", currentUser }) {
         >
           <FaRegBell className="text-2xl" />
           {unreadCount > 0 && (
-            <span className="absolute top-1 right-1 bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-[#3C467B] dark:border-slate-900">
+            <span className="absolute top-1  bg-red-600 text-white text-[10px] font-bold  py-0.5 rounded-full border-2 border-[#3C467B] dark:border-slate-900">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
@@ -171,43 +171,43 @@ export default function Navbar({ className = "", currentUser }) {
         >
           <IoChatbubbleEllipses className="text-2xl" />
           {unreadChatCount > 0 && (
-            <span className="absolute top-1 right-1 bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-[#3C467B] dark:border-slate-900">
+            <span className="absolute top-1 bg-red-600 text-white text-[10px] font-bold py-0.5 rounded-full border-2 border-[#3C467B] dark:border-slate-900">
               {unreadChatCount > 9 ? "9+" : unreadChatCount}
             </span>
           )}
         </Link>
       )}
 
-      <Link href="/keranjang" aria-label="Keranjang Belanja">
+      <Link
+        href="/keranjang"
+        aria-label="Keranjang Belanja "
+        className="relative p-2 hover:bg-slate-700 rounded-full transition-all"
+      >
         <SlBasket className="text-2xl" />
       </Link>
 
-      <button
-        type="button"
-        onClick={() => {
-          if (!isLoggedIn) {
-            // Belum login sama sekali -> arahkan ke login penjual
-            router.push("/seller/login");
-          } else if (
-            user?.role == "ADMIN" ||
-            user?.role == "SUPER_ADMIN" ||
-            user?.role == "USER"
-          ) {
-            // Sudah login sebagai user biasa (belum jadi penjual) -> arahkan ke halaman pendaftaran/aktivasi penjual
-            router.push("/seller/login");
-          } else if (user?.role == "SELLER") {
-            router.push("/seller/dashboard");
-          }
-        }}
-        className="cursor-pointer"
-      >
-        Mulai Menjual
-      </button>
-
-      <div className="flex gap-6 text-sm items-center">
+      <div className="flex gap-2 text-sm items-center">
         {isLoggedIn ? (
           <>
-            <Link href={`/order/${userId}`}>Kelola pesanan</Link>
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  user?.role == "ADMIN" ||
+                  user?.role == "SUPER_ADMIN" ||
+                  user?.role == "USER"
+                ) {
+                  // Sudah login sebagai user biasa (belum jadi penjual) -> arahkan ke halaman pendaftaran/aktivasi penjual
+                  router.push("/seller/login");
+                } else if (user?.role == "SELLER") {
+                  router.push("/seller/dashboard");
+                }
+              }}
+              className="cursor-pointer"
+            >
+              Mulai Menjual
+            </button>
+
             <Link href={`/profile/${userId}`}>
               <p>{capitalizeFirst(user.name)}</p>
             </Link>
