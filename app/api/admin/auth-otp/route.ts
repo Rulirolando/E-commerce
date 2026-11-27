@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import nodemailer from "nodemailer";
+import { randomInt } from "node:crypto";
+import { encrypt, decrypt } from "@/lib/encryption";
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -10,6 +12,22 @@ const transporter = nodemailer.createTransport({
     pass: process.env.EMAIL_SERVER_PASSWORD,
   },
 });
+
+function normalizeEmail(email: string) {
+  return email.trim().toLowerCase();
+}
+
+async function findUserByPlainEmail(plainEmail: string) {
+  const target = normalizeEmail(plainEmail);
+  const users = await prisma.user.findMany();
+  return users.find((u) => normalizeEmail(decrypt(u.email)) === target) || null;
+}
+
+async function findOtpByPlainEmail(plainEmail: string) {
+  const target = normalizeEmail(plainEmail);
+  const otps = await prisma.otp.findMany();
+  return otps.find((o) => normalizeEmail(decrypt(o.email)) === target) || null;
+}
 
 export async function POST(req: Request) {
   try {
@@ -26,11 +44,9 @@ export async function POST(req: Request) {
         );
       }
 
-      const cleanEmail = email.trim().toLowerCase();
+      const cleanEmail = normalizeEmail(email);
 
-      const user = await prisma.user.findUnique({
-        where: { email: cleanEmail },
-      });
+      const user = await findUserByPlainEmail(cleanEmail);
 
       if (!user || user.role !== "ADMIN") {
         return NextResponse.json(
@@ -40,7 +56,7 @@ export async function POST(req: Request) {
       }
 
       // Verifikasi Kode Akses dari Super Admin (adminCode)
-      if (user.adminCode !== adminCode.trim()) {
+      if (user.adminCode !== String(adminCode).trim()) {
         return NextResponse.json(
           { message: "Kode akses dari Super Admin salah." },
           { status: 401 },
@@ -48,10 +64,7 @@ export async function POST(req: Request) {
       }
 
       // Cek apakah akun diblokir sementara (salah 3 kali)
-      const existingOtp = await prisma.otp.findUnique({
-        where: { email: cleanEmail },
-      });
-
+      const existingOtp = await findOtpByPlainEmail(cleanEmail);
       const now = new Date();
 
       if (existingOtp && existingOtp.blocked) {
@@ -73,13 +86,12 @@ export async function POST(req: Request) {
           );
         } else {
           await prisma.otp.update({
-            where: { email: cleanEmail },
+            where: { id: existingOtp.id },
             data: { blocked: false, attempts: 0 },
           });
         }
       }
 
-      // Pastikan user memiliki password dummy di DB agar lolos kriteria auth.ts (jika auth.ts masih mengecek password)
       const dummyPasswordHash = await bcrypt.hash("ADMIN_BYPASS_PASS", 10);
       if (!user.password) {
         await prisma.user.update({
@@ -91,33 +103,40 @@ export async function POST(req: Request) {
         });
       }
 
-      // Generate 6 digit OTP
-      const generatedOtp = Math.floor(
-        100000 + Math.random() * 900000,
-      ).toString();
-      const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // Berlaku 5 menit
+      const generatedOtp = randomInt(100000, 1000000).toString();
+      const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+      const encryptedEmail = encrypt(cleanEmail);
+      const decryptedUsername = user.username
+        ? decrypt(user.username)
+        : "Admin";
 
-      await prisma.otp.upsert({
-        where: { email: cleanEmail },
-        update: {
-          code: generatedOtp,
-          expiresAt,
-          attempts: 0,
-          blocked: false,
-          type: "LOGIN",
-          createdAt: now,
-        },
-        create: {
-          email: cleanEmail,
-          username: user.username || "",
-          password: "",
-          code: generatedOtp,
-          type: "LOGIN",
-          expiresAt,
-        },
-      });
+      if (existingOtp) {
+        await prisma.otp.update({
+          where: { id: existingOtp.id },
+          data: {
+            email: encryptedEmail,
+            username: user.username || "",
+            code: generatedOtp,
+            expiresAt,
+            attempts: 0,
+            blocked: false,
+            type: "LOGIN",
+            createdAt: now,
+          },
+        });
+      } else {
+        await prisma.otp.create({
+          data: {
+            email: encryptedEmail,
+            username: user.username || "",
+            password: "",
+            code: generatedOtp,
+            type: "LOGIN",
+            expiresAt,
+          },
+        });
+      }
 
-      // Kirim email via Nodemailer
       try {
         await transporter.sendMail({
           from: `"Rulshop Security" <${process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER}>`,
@@ -126,7 +145,7 @@ export async function POST(req: Request) {
           html: `
             <div style="font-family: Arial, sans-serif; padding: 20px; color: #333;">
               <h2 style="color: #2563eb;">Verifikasi Login Admin</h2>
-              <p>Halo, <b>${user.username || "Admin"}</b>,</p>
+              <p>Halo, <b>${decryptedUsername}</b>,</p>
               <p>Berikut adalah kode OTP Anda untuk masuk ke Dashboard Admin Rulshop:</p>
               <div style="background: #f3f4f6; padding: 15px; text-align: center; font-size: 24px; font-weight: bold; letter-spacing: 5px; color: #1f2937; border-radius: 8px; margin: 20px 0;">
                 ${generatedOtp}
@@ -162,10 +181,8 @@ export async function POST(req: Request) {
         );
       }
 
-      const cleanEmail = email.trim().toLowerCase();
-      const record = await prisma.otp.findUnique({
-        where: { email: cleanEmail },
-      });
+      const cleanEmail = normalizeEmail(email);
+      const record = await findOtpByPlainEmail(cleanEmail);
 
       if (!record) {
         return NextResponse.json(
@@ -191,12 +208,12 @@ export async function POST(req: Request) {
         );
       }
 
-      if (record.code !== otp.trim()) {
+      if (record.code !== String(otp).trim()) {
         const newAttempts = record.attempts + 1;
         const isBlocked = newAttempts >= 3;
 
         await prisma.otp.update({
-          where: { email: cleanEmail },
+          where: { id: record.id },
           data: {
             attempts: newAttempts,
             blocked: isBlocked,
@@ -218,6 +235,8 @@ export async function POST(req: Request) {
           { status: 400 },
         );
       }
+
+      await prisma.otp.delete({ where: { id: record.id } }).catch(() => {});
 
       return NextResponse.json({ success: true, message: "OTP valid." });
     }

@@ -144,13 +144,11 @@ export default function SellerDashboardPage() {
       status === "unauthenticated" ||
       (!session?.user && status !== "loading")
     ) {
-      router.push("/seller/login");
-    } else if (session?.user) {
-      if (session.user.role === "USER") {
-        router.push("/seller/login");
-        return;
-      }
+      router.push("/auth/login");
+      return;
+    }
 
+    if (session?.user) {
       // Ambil data toko dari database
       fetch(`/api/seller/store?userId=${session.user.id}`)
         .then((res) => res.json())

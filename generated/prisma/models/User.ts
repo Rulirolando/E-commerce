@@ -317,6 +317,7 @@ export type UserWhereInput = {
   messages?: Prisma.MessageListRelationFilter
   bankAccount?: Prisma.XOR<Prisma.BankAccountNullableScalarRelationFilter, Prisma.BankAccountWhereInput> | null
   payouts?: Prisma.PayoutListRelationFilter
+  OAuthAuthCode?: Prisma.OAuthAuthCodeListRelationFilter
   store?: Prisma.XOR<Prisma.StoreNullableScalarRelationFilter, Prisma.StoreWhereInput> | null
 }
 
@@ -350,6 +351,7 @@ export type UserOrderByWithRelationInput = {
   messages?: Prisma.MessageOrderByRelationAggregateInput
   bankAccount?: Prisma.BankAccountOrderByWithRelationInput
   payouts?: Prisma.PayoutOrderByRelationAggregateInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeOrderByRelationAggregateInput
   store?: Prisma.StoreOrderByWithRelationInput
 }
 
@@ -386,6 +388,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   messages?: Prisma.MessageListRelationFilter
   bankAccount?: Prisma.XOR<Prisma.BankAccountNullableScalarRelationFilter, Prisma.BankAccountWhereInput> | null
   payouts?: Prisma.PayoutListRelationFilter
+  OAuthAuthCode?: Prisma.OAuthAuthCodeListRelationFilter
   store?: Prisma.XOR<Prisma.StoreNullableScalarRelationFilter, Prisma.StoreWhereInput> | null
 }, "id" | "username" | "email">
 
@@ -465,6 +468,7 @@ export type UserCreateInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -498,6 +502,7 @@ export type UserUncheckedCreateInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -531,6 +536,7 @@ export type UserUpdateInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -564,6 +570,7 @@ export type UserUncheckedUpdateInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -918,6 +925,20 @@ export type UserUpdateOneRequiredWithoutStoreNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutStoreInput, Prisma.UserUpdateWithoutStoreInput>, Prisma.UserUncheckedUpdateWithoutStoreInput>
 }
 
+export type UserCreateNestedOneWithoutOAuthAuthCodeInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOAuthAuthCodeInput, Prisma.UserUncheckedCreateWithoutOAuthAuthCodeInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOAuthAuthCodeInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutOAuthAuthCodeNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOAuthAuthCodeInput, Prisma.UserUncheckedCreateWithoutOAuthAuthCodeInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOAuthAuthCodeInput
+  upsert?: Prisma.UserUpsertWithoutOAuthAuthCodeInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutOAuthAuthCodeInput, Prisma.UserUpdateWithoutOAuthAuthCodeInput>, Prisma.UserUncheckedUpdateWithoutOAuthAuthCodeInput>
+}
+
 export type UserCreateWithoutAccountInput = {
   id?: string
   role?: $Enums.Role
@@ -947,6 +968,7 @@ export type UserCreateWithoutAccountInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -979,6 +1001,7 @@ export type UserUncheckedCreateWithoutAccountInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -1027,6 +1050,7 @@ export type UserUpdateWithoutAccountInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -1059,6 +1083,7 @@ export type UserUncheckedUpdateWithoutAccountInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -1091,6 +1116,7 @@ export type UserCreateWithoutNotificationsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -1123,6 +1149,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -1171,6 +1198,7 @@ export type UserUpdateWithoutNotificationsInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -1203,6 +1231,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -1235,6 +1264,7 @@ export type UserCreateWithoutAddressesInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -1267,6 +1297,7 @@ export type UserUncheckedCreateWithoutAddressesInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -1315,6 +1346,7 @@ export type UserUpdateWithoutAddressesInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -1347,6 +1379,7 @@ export type UserUncheckedUpdateWithoutAddressesInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -1379,6 +1412,7 @@ export type UserCreateWithoutProductsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -1411,6 +1445,7 @@ export type UserUncheckedCreateWithoutProductsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -1459,6 +1494,7 @@ export type UserUpdateWithoutProductsInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -1491,6 +1527,7 @@ export type UserUncheckedUpdateWithoutProductsInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -1523,6 +1560,7 @@ export type UserCreateWithoutLovesInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -1555,6 +1593,7 @@ export type UserUncheckedCreateWithoutLovesInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -1603,6 +1642,7 @@ export type UserUpdateWithoutLovesInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -1635,6 +1675,7 @@ export type UserUncheckedUpdateWithoutLovesInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -1667,6 +1708,7 @@ export type UserCreateWithoutOrdersInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -1699,6 +1741,7 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -1747,6 +1790,7 @@ export type UserUpdateWithoutOrdersInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -1779,6 +1823,7 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -1811,6 +1856,7 @@ export type UserCreateWithoutReviewInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -1843,6 +1889,7 @@ export type UserUncheckedCreateWithoutReviewInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -1891,6 +1938,7 @@ export type UserUpdateWithoutReviewInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -1923,6 +1971,7 @@ export type UserUncheckedUpdateWithoutReviewInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -1955,6 +2004,7 @@ export type UserCreateWithoutCartsInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -1987,6 +2037,7 @@ export type UserUncheckedCreateWithoutCartsInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -2035,6 +2086,7 @@ export type UserUpdateWithoutCartsInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -2067,6 +2119,7 @@ export type UserUncheckedUpdateWithoutCartsInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -2099,6 +2152,7 @@ export type UserCreateWithoutChatRooms1Input = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -2131,6 +2185,7 @@ export type UserUncheckedCreateWithoutChatRooms1Input = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -2168,6 +2223,7 @@ export type UserCreateWithoutChatRooms2Input = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -2200,6 +2256,7 @@ export type UserUncheckedCreateWithoutChatRooms2Input = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -2248,6 +2305,7 @@ export type UserUpdateWithoutChatRooms1Input = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -2280,6 +2338,7 @@ export type UserUncheckedUpdateWithoutChatRooms1Input = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -2323,6 +2382,7 @@ export type UserUpdateWithoutChatRooms2Input = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -2355,6 +2415,7 @@ export type UserUncheckedUpdateWithoutChatRooms2Input = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -2387,6 +2448,7 @@ export type UserCreateWithoutMessagesInput = {
   chatRooms2?: Prisma.ChatRoomCreateNestedManyWithoutUser2Input
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -2419,6 +2481,7 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   chatRooms2?: Prisma.ChatRoomUncheckedCreateNestedManyWithoutUser2Input
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -2467,6 +2530,7 @@ export type UserUpdateWithoutMessagesInput = {
   chatRooms2?: Prisma.ChatRoomUpdateManyWithoutUser2NestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -2499,6 +2563,7 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   chatRooms2?: Prisma.ChatRoomUncheckedUpdateManyWithoutUser2NestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -2531,6 +2596,7 @@ export type UserCreateWithoutBankAccountInput = {
   chatRooms2?: Prisma.ChatRoomCreateNestedManyWithoutUser2Input
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -2563,6 +2629,7 @@ export type UserUncheckedCreateWithoutBankAccountInput = {
   chatRooms2?: Prisma.ChatRoomUncheckedCreateNestedManyWithoutUser2Input
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -2611,6 +2678,7 @@ export type UserUpdateWithoutBankAccountInput = {
   chatRooms2?: Prisma.ChatRoomUpdateManyWithoutUser2NestedInput
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -2643,6 +2711,7 @@ export type UserUncheckedUpdateWithoutBankAccountInput = {
   chatRooms2?: Prisma.ChatRoomUncheckedUpdateManyWithoutUser2NestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -2675,6 +2744,7 @@ export type UserCreateWithoutPayoutsInput = {
   chatRooms2?: Prisma.ChatRoomCreateNestedManyWithoutUser2Input
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
   store?: Prisma.StoreCreateNestedOneWithoutUserInput
 }
 
@@ -2707,6 +2777,7 @@ export type UserUncheckedCreateWithoutPayoutsInput = {
   chatRooms2?: Prisma.ChatRoomUncheckedCreateNestedManyWithoutUser2Input
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
   store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
 }
 
@@ -2755,6 +2826,7 @@ export type UserUpdateWithoutPayoutsInput = {
   chatRooms2?: Prisma.ChatRoomUpdateManyWithoutUser2NestedInput
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUpdateOneWithoutUserNestedInput
 }
 
@@ -2787,6 +2859,7 @@ export type UserUncheckedUpdateWithoutPayoutsInput = {
   chatRooms2?: Prisma.ChatRoomUncheckedUpdateManyWithoutUser2NestedInput
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
   store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
@@ -2820,6 +2893,7 @@ export type UserCreateWithoutStoreInput = {
   messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutStoreInput = {
@@ -2852,6 +2926,7 @@ export type UserUncheckedCreateWithoutStoreInput = {
   messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
   bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
   payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutStoreInput = {
@@ -2900,6 +2975,7 @@ export type UserUpdateWithoutStoreInput = {
   messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutStoreInput = {
@@ -2932,6 +3008,155 @@ export type UserUncheckedUpdateWithoutStoreInput = {
   messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
   bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
   payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  OAuthAuthCode?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutOAuthAuthCodeInput = {
+  id?: string
+  role?: $Enums.Role
+  username: string
+  email: string
+  password?: string | null
+  emailVerified?: Date | string | null
+  nama?: string | null
+  noTelp?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  tanggalLahir?: Date | string | null
+  jenisKelamin?: string | null
+  imgProfile?: string | null
+  failedLoginAttempts?: number
+  loginLockedUntil?: Date | string | null
+  adminCode?: string | null
+  products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
+  loves?: Prisma.LoveCreateNestedManyWithoutUserInput
+  carts?: Prisma.CartCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutBuyerInput
+  addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
+  account?: Prisma.AccountCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  review?: Prisma.ReviewCreateNestedManyWithoutUserInput
+  chatRooms1?: Prisma.ChatRoomCreateNestedManyWithoutUser1Input
+  chatRooms2?: Prisma.ChatRoomCreateNestedManyWithoutUser2Input
+  messages?: Prisma.MessageCreateNestedManyWithoutSenderInput
+  bankAccount?: Prisma.BankAccountCreateNestedOneWithoutUserInput
+  payouts?: Prisma.PayoutCreateNestedManyWithoutSellerInput
+  store?: Prisma.StoreCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutOAuthAuthCodeInput = {
+  id?: string
+  role?: $Enums.Role
+  username: string
+  email: string
+  password?: string | null
+  emailVerified?: Date | string | null
+  nama?: string | null
+  noTelp?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  tanggalLahir?: Date | string | null
+  jenisKelamin?: string | null
+  imgProfile?: string | null
+  failedLoginAttempts?: number
+  loginLockedUntil?: Date | string | null
+  adminCode?: string | null
+  products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
+  loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
+  carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutBuyerInput
+  addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
+  account?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  review?: Prisma.ReviewUncheckedCreateNestedManyWithoutUserInput
+  chatRooms1?: Prisma.ChatRoomUncheckedCreateNestedManyWithoutUser1Input
+  chatRooms2?: Prisma.ChatRoomUncheckedCreateNestedManyWithoutUser2Input
+  messages?: Prisma.MessageUncheckedCreateNestedManyWithoutSenderInput
+  bankAccount?: Prisma.BankAccountUncheckedCreateNestedOneWithoutUserInput
+  payouts?: Prisma.PayoutUncheckedCreateNestedManyWithoutSellerInput
+  store?: Prisma.StoreUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutOAuthAuthCodeInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutOAuthAuthCodeInput, Prisma.UserUncheckedCreateWithoutOAuthAuthCodeInput>
+}
+
+export type UserUpsertWithoutOAuthAuthCodeInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutOAuthAuthCodeInput, Prisma.UserUncheckedUpdateWithoutOAuthAuthCodeInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutOAuthAuthCodeInput, Prisma.UserUncheckedCreateWithoutOAuthAuthCodeInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutOAuthAuthCodeInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutOAuthAuthCodeInput, Prisma.UserUncheckedUpdateWithoutOAuthAuthCodeInput>
+}
+
+export type UserUpdateWithoutOAuthAuthCodeInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  nama?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  noTelp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  tanggalLahir?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jenisKelamin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imgProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
+  loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
+  carts?: Prisma.CartUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutBuyerNestedInput
+  addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
+  account?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  review?: Prisma.ReviewUpdateManyWithoutUserNestedInput
+  chatRooms1?: Prisma.ChatRoomUpdateManyWithoutUser1NestedInput
+  chatRooms2?: Prisma.ChatRoomUpdateManyWithoutUser2NestedInput
+  messages?: Prisma.MessageUpdateManyWithoutSenderNestedInput
+  bankAccount?: Prisma.BankAccountUpdateOneWithoutUserNestedInput
+  payouts?: Prisma.PayoutUpdateManyWithoutSellerNestedInput
+  store?: Prisma.StoreUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutOAuthAuthCodeInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  nama?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  noTelp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  tanggalLahir?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  jenisKelamin?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  imgProfile?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
+  loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
+  carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutBuyerNestedInput
+  addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
+  account?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  review?: Prisma.ReviewUncheckedUpdateManyWithoutUserNestedInput
+  chatRooms1?: Prisma.ChatRoomUncheckedUpdateManyWithoutUser1NestedInput
+  chatRooms2?: Prisma.ChatRoomUncheckedUpdateManyWithoutUser2NestedInput
+  messages?: Prisma.MessageUncheckedUpdateManyWithoutSenderNestedInput
+  bankAccount?: Prisma.BankAccountUncheckedUpdateOneWithoutUserNestedInput
+  payouts?: Prisma.PayoutUncheckedUpdateManyWithoutSellerNestedInput
+  store?: Prisma.StoreUncheckedUpdateOneWithoutUserNestedInput
 }
 
 
@@ -2952,6 +3177,7 @@ export type UserCountOutputType = {
   chatRooms2: number
   messages: number
   payouts: number
+  OAuthAuthCode: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2967,6 +3193,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   chatRooms2?: boolean | UserCountOutputTypeCountChatRooms2Args
   messages?: boolean | UserCountOutputTypeCountMessagesArgs
   payouts?: boolean | UserCountOutputTypeCountPayoutsArgs
+  OAuthAuthCode?: boolean | UserCountOutputTypeCountOAuthAuthCodeArgs
 }
 
 /**
@@ -3063,6 +3290,13 @@ export type UserCountOutputTypeCountPayoutsArgs<ExtArgs extends runtime.Types.Ex
   where?: Prisma.PayoutWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountOAuthAuthCodeArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OAuthAuthCodeWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3094,6 +3328,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   messages?: boolean | Prisma.User$messagesArgs<ExtArgs>
   bankAccount?: boolean | Prisma.User$bankAccountArgs<ExtArgs>
   payouts?: boolean | Prisma.User$payoutsArgs<ExtArgs>
+  OAuthAuthCode?: boolean | Prisma.User$OAuthAuthCodeArgs<ExtArgs>
   store?: boolean | Prisma.User$storeArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
@@ -3170,6 +3405,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   messages?: boolean | Prisma.User$messagesArgs<ExtArgs>
   bankAccount?: boolean | Prisma.User$bankAccountArgs<ExtArgs>
   payouts?: boolean | Prisma.User$payoutsArgs<ExtArgs>
+  OAuthAuthCode?: boolean | Prisma.User$OAuthAuthCodeArgs<ExtArgs>
   store?: boolean | Prisma.User$storeArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -3192,6 +3428,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     messages: Prisma.$MessagePayload<ExtArgs>[]
     bankAccount: Prisma.$BankAccountPayload<ExtArgs> | null
     payouts: Prisma.$PayoutPayload<ExtArgs>[]
+    OAuthAuthCode: Prisma.$OAuthAuthCodePayload<ExtArgs>[]
     store: Prisma.$StorePayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -3618,6 +3855,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   messages<T extends Prisma.User$messagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$messagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   bankAccount<T extends Prisma.User$bankAccountArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$bankAccountArgs<ExtArgs>>): Prisma.Prisma__BankAccountClient<runtime.Types.Result.GetResult<Prisma.$BankAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   payouts<T extends Prisma.User$payoutsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$payoutsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PayoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  OAuthAuthCode<T extends Prisma.User$OAuthAuthCodeArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$OAuthAuthCodeArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OAuthAuthCodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   store<T extends Prisma.User$storeArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$storeArgs<ExtArgs>>): Prisma.Prisma__StoreClient<runtime.Types.Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -4356,6 +4594,30 @@ export type User$payoutsArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
   take?: number
   skip?: number
   distinct?: Prisma.PayoutScalarFieldEnum | Prisma.PayoutScalarFieldEnum[]
+}
+
+/**
+ * User.OAuthAuthCode
+ */
+export type User$OAuthAuthCodeArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OAuthAuthCode
+   */
+  select?: Prisma.OAuthAuthCodeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OAuthAuthCode
+   */
+  omit?: Prisma.OAuthAuthCodeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OAuthAuthCodeInclude<ExtArgs> | null
+  where?: Prisma.OAuthAuthCodeWhereInput
+  orderBy?: Prisma.OAuthAuthCodeOrderByWithRelationInput | Prisma.OAuthAuthCodeOrderByWithRelationInput[]
+  cursor?: Prisma.OAuthAuthCodeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OAuthAuthCodeScalarFieldEnum | Prisma.OAuthAuthCodeScalarFieldEnum[]
 }
 
 /**

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import nodemailer from "nodemailer";
 import { randomInt } from "node:crypto";
+import { decrypt } from "@/lib/encryption";
 
 const OTP_DURATION = 2 * 60 * 1000;
 const MAX_ATTEMPTS = 3;
@@ -40,6 +41,23 @@ function escapeHtml(value: string) {
   });
 }
 
+async function findUserByPlainEmail(plainEmail: string) {
+  const target = normalizeEmail(plainEmail);
+  const users = await prisma.user.findMany();
+  return users.find((u) => normalizeEmail(decrypt(u.email)) === target) || null;
+}
+
+async function findOtpByPlainEmail(
+  plainEmail: string,
+  type?: "FORGOT" | "LOGIN" | "REGISTER",
+) {
+  const target = normalizeEmail(plainEmail);
+  const otps = await prisma.otp.findMany({
+    where: type ? { type } : undefined,
+  });
+  return otps.find((o) => normalizeEmail(decrypt(o.email)) === target) || null;
+}
+
 // 1. Kirim OTP reset password
 export async function sendResetOtp(email: string) {
   try {
@@ -49,9 +67,7 @@ export async function sendResetOtp(email: string) {
       return { error: "Email wajib diisi." };
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
-    });
+    const user = await findUserByPlainEmail(normalizedEmail);
 
     if (!user) {
       return { error: "Email tidak terdaftar!" };
@@ -59,29 +75,40 @@ export async function sendResetOtp(email: string) {
 
     const otp = generateOtp();
     const expiresAt = new Date(Date.now() + OTP_DURATION);
+    const decryptedUsername = user.username
+      ? decrypt(user.username)
+      : "Pengguna";
 
-    await prisma.otp.upsert({
-      where: { email: normalizedEmail },
-      update: {
-        code: otp,
-        type: "FORGOT",
-        expiresAt,
-        attempts: 0,
-        blocked: false,
-        username: user.username,
-        password: user.password ?? "",
-      },
-      create: {
-        email: normalizedEmail,
-        username: user.username,
-        password: user.password ?? "",
-        code: otp,
-        type: "FORGOT",
-        expiresAt,
-        attempts: 0,
-        blocked: false,
-      },
-    });
+    const existingOtp = await findOtpByPlainEmail(normalizedEmail);
+
+    if (existingOtp) {
+      await prisma.otp.update({
+        where: { id: existingOtp.id },
+        data: {
+          email: user.email,
+          code: otp,
+          type: "FORGOT",
+          expiresAt,
+          attempts: 0,
+          blocked: false,
+          username: user.username,
+          password: user.password ?? "",
+        },
+      });
+    } else {
+      await prisma.otp.create({
+        data: {
+          email: user.email,
+          username: user.username,
+          password: user.password ?? "",
+          code: otp,
+          type: "FORGOT",
+          expiresAt,
+          attempts: 0,
+          blocked: false,
+        },
+      });
+    }
 
     await createTransporter().sendMail({
       from: process.env.EMAIL_FROM,
@@ -90,7 +117,7 @@ export async function sendResetOtp(email: string) {
       html: `
         <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto">
           <h2>Reset Password Rulshop</h2>
-          <p>Halo <b>${escapeHtml(user.username)}</b>,</p>
+          <p>Halo <b>${escapeHtml(decryptedUsername)}</b>,</p>
           <p>Kode OTP reset password kamu:</p>
           <div style="font-size:32px;font-weight:bold;letter-spacing:8px;padding:16px;background:#eff6ff;text-align:center">
             ${otp}
@@ -137,9 +164,12 @@ export async function resetPasswordAction(
       };
     }
 
-    const otpRecord = await prisma.otp.findUnique({
-      where: { email: normalizedEmail },
-    });
+    const user = await findUserByPlainEmail(normalizedEmail);
+    if (!user) {
+      return { error: "Email tidak terdaftar!" };
+    }
+
+    const otpRecord = await findOtpByPlainEmail(normalizedEmail, "FORGOT");
 
     if (!otpRecord || otpRecord.type !== "FORGOT") {
       return {
@@ -167,12 +197,9 @@ export async function resetPasswordAction(
       const nextAttempts = otpRecord.attempts + 1;
       const isBlocked = nextAttempts >= MAX_ATTEMPTS;
 
-      // Pemeriksaan bersyarat mencegah percobaan lama
-      // mengubah OTP yang baru saja diganti.
       const updated = await prisma.otp.updateMany({
         where: {
           id: otpRecord.id,
-          email: normalizedEmail,
           type: "FORGOT",
           code: otpRecord.code,
           attempts: otpRecord.attempts,
@@ -217,7 +244,6 @@ export async function resetPasswordAction(
       const currentOtp = await tx.otp.findFirst({
         where: {
           id: otpRecord.id,
-          email: normalizedEmail,
           code: normalizedCode,
           type: "FORGOT",
           blocked: false,
@@ -231,7 +257,7 @@ export async function resetPasswordAction(
       }
 
       await tx.user.update({
-        where: { email: normalizedEmail },
+        where: { id: user.id },
         data: { password: hashedPassword },
       });
 
@@ -263,19 +289,14 @@ export async function resendOtpAction(email: string) {
       return { error: "Email wajib diisi." };
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
-    });
+    const user = await findUserByPlainEmail(normalizedEmail);
 
     if (!user) {
       return { error: "Email tidak terdaftar." };
     }
 
-    const existingOtp = await prisma.otp.findUnique({
-      where: { email: normalizedEmail },
-    });
+    const existingOtp = await findOtpByPlainEmail(normalizedEmail, "FORGOT");
 
-    // Jangan mengubah OTP yang sedang digunakan oleh alur lain.
     if (!existingOtp || existingOtp.type !== "FORGOT") {
       return {
         error: "Sesi reset password tidak ditemukan. Silakan mulai kembali.",
@@ -284,6 +305,9 @@ export async function resendOtpAction(email: string) {
 
     const otp = generateOtp();
     const expiresAt = new Date(Date.now() + OTP_DURATION);
+    const decryptedUsername = user.username
+      ? decrypt(user.username)
+      : "Pengguna";
 
     const updated = await prisma.otp.updateMany({
       where: {
@@ -311,7 +335,7 @@ export async function resendOtpAction(email: string) {
       html: `
         <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto">
           <h2>Reset Password Rulshop</h2>
-          <p>Halo <b>${escapeHtml(user.username)}</b>,</p>
+          <p>Halo <b>${escapeHtml(decryptedUsername)}</b>,</p>
           <p>Kode OTP terbaru kamu:</p>
           <div style="font-size:32px;font-weight:bold;letter-spacing:8px;padding:16px;background:#eff6ff;text-align:center">
             ${otp}

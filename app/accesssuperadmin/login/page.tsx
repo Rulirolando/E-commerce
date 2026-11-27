@@ -2,40 +2,48 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 
 export default function SuperAdminLoginPage() {
-  const router = useRouter();
   const [step, setStep] = useState<"credentials" | "otp">("credentials");
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
-  const [devInfo, setDevInfo] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Langkah 1: Validasi Email & Password lalu minta OTP
+  // ==========================================
+  // TAHAP 1: VALIDASI EMAIL DAN PASSWORD
+  // ==========================================
   async function handleRequestOtp(e: React.FormEvent) {
     e.preventDefault();
+
     setLoading(true);
     setError("");
 
     try {
+      const cleanEmail = email.trim().toLowerCase();
+
       const res = await fetch("/api/super-admin/auth-otp", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "request_otp", email, password }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "request_otp",
+          email: cleanEmail,
+          password,
+        }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.message || "Gagal memproses kredensial.");
-        setLoading(false);
+        setError(data.message || "Email atau password tidak valid.");
         return;
       }
 
-      setDevInfo(data.devOtp || "");
+      setEmail(cleanEmail);
       setStep("otp");
     } catch {
       setError("Terjadi kesalahan pada sistem.");
@@ -44,29 +52,32 @@ export default function SuperAdminLoginPage() {
     }
   }
 
-  // Langkah 2: Kirim Email, Password, dan OTP ke NextAuth Credentials
+  // ==========================================
+  // TAHAP 2: VERIFIKASI OTP DAN LOGIN
+  // ==========================================
   async function handleVerifyAndLogin(e: React.FormEvent) {
     e.preventDefault();
+
     setLoading(true);
     setError("");
 
     try {
       const res = await signIn("credentials", {
-        email,
+        email: email.trim().toLowerCase(),
         password,
-        otp,
+        otp: otp.trim(),
         redirect: false,
       });
 
       if (res?.error) {
         setError("Kode OTP salah, kedaluwarsa, atau kredensial tidak valid.");
-        setLoading(false);
         return;
       }
 
-      router.push("/accesssuperadmin");
+      window.location.href = "/accesssuperadmin";
     } catch {
       setError("Terjadi kesalahan saat login.");
+    } finally {
       setLoading(false);
     }
   }
@@ -78,15 +89,17 @@ export default function SuperAdminLoginPage() {
           <span className="inline-block rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-700 mb-2">
             SUPER ADMIN
           </span>
+
           <h1 className="text-2xl font-bold text-slate-800">
             {step === "credentials"
               ? "Login Super Admin"
               : "Verifikasi Kode OTP"}
           </h1>
+
           <p className="text-sm text-slate-500 mt-1">
             {step === "credentials"
               ? "Masukkan akun Super Admin Anda"
-              : `Masukkan kode 6 digit untuk ${email}`}
+              : `Masukkan kode 6 digit yang dikirim ke ${email}`}
           </p>
         </div>
 
@@ -96,21 +109,13 @@ export default function SuperAdminLoginPage() {
           </div>
         )}
 
-        {step === "otp" && devInfo && (
-          <div className="mb-4 p-3 bg-blue-50 border border-blue-200 text-blue-700 text-xs rounded-xl text-center">
-            💡 <strong>[Mode Demo]</strong> OTP Anda:{" "}
-            <span className="font-mono font-bold text-sm tracking-wider">
-              {devInfo}
-            </span>
-          </div>
-        )}
-
         {step === "credentials" ? (
           <form onSubmit={handleRequestOtp} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Email Super Admin
               </label>
+
               <input
                 type="email"
                 required
@@ -125,12 +130,13 @@ export default function SuperAdminLoginPage() {
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Password
               </label>
+
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Masukkan password"
                 className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm outline-none focus:border-indigo-500"
               />
             </div>
@@ -149,12 +155,15 @@ export default function SuperAdminLoginPage() {
               <label className="block text-xs font-semibold text-slate-600 mb-1">
                 Kode OTP (6 Digit)
               </label>
+
               <input
                 type="text"
                 required
                 maxLength={6}
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 value={otp}
-                onChange={(e) => setOtp(e.target.value)}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                 placeholder="123456"
                 className="w-full text-center font-mono text-xl tracking-widest rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-indigo-500"
               />
@@ -162,7 +171,7 @@ export default function SuperAdminLoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || otp.length !== 6}
               className="w-full rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer transition-colors"
             >
               {loading ? "Memverifikasi..." : "Verifikasi & Masuk"}

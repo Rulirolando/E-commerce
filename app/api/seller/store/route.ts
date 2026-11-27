@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { encrypt, decrypt } from "@/lib/encryption";
 
-// POST / PATCH: Menyimpan atau memperbarui profil toko
+// POST: Menyimpan atau memperbarui profil toko
 export async function POST(req: Request) {
   try {
     const { userId, namaToko, deskripsi, alamat, noTelp, fotoToko } =
@@ -14,14 +15,38 @@ export async function POST(req: Request) {
       );
     }
 
+    const encryptedAlamat = encrypt(String(alamat).trim());
+    const encryptedNoTelp = encrypt(String(noTelp).trim());
+
     const store = await prisma.store.upsert({
       where: { userId },
-      update: { namaToko, deskripsi, alamat, noTelp, fotoToko },
-      create: { userId, namaToko, deskripsi, alamat, noTelp, fotoToko },
+      update: {
+        namaToko,
+        deskripsi,
+        alamat: encryptedAlamat,
+        noTelp: encryptedNoTelp,
+        fotoToko,
+      },
+      create: {
+        userId,
+        namaToko,
+        deskripsi,
+        alamat: encryptedAlamat,
+        noTelp: encryptedNoTelp,
+        fotoToko,
+      },
     });
 
     return NextResponse.json(
-      { success: true, message: "Profil toko berhasil diperbarui.", store },
+      {
+        success: true,
+        message: "Profil toko berhasil diperbarui.",
+        store: {
+          ...store,
+          alamat: store.alamat ? decrypt(store.alamat) : "",
+          noTelp: store.noTelp ? decrypt(store.noTelp) : "",
+        },
+      },
       { status: 200 },
     );
   } catch (error) {
@@ -33,7 +58,7 @@ export async function POST(req: Request) {
   }
 }
 
-// GET: Mengambil data toko berdasarkan userId atau storeId
+// GET: Mengambil data toko berdasarkan userId
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
@@ -59,7 +84,25 @@ export async function GET(req: Request) {
       },
     });
 
-    return NextResponse.json(store || {}, { status: 200 });
+    if (!store) {
+      return NextResponse.json({}, { status: 200 });
+    }
+
+    return NextResponse.json(
+      {
+        ...store,
+        alamat: store.alamat ? decrypt(store.alamat) : "",
+        noTelp: store.noTelp ? decrypt(store.noTelp) : "",
+        user: store.user
+          ? {
+              ...store.user,
+              username: store.user.username ? decrypt(store.user.username) : "",
+              email: store.user.email ? decrypt(store.user.email) : "",
+            }
+          : null,
+      },
+      { status: 200 },
+    );
   } catch (error) {
     console.error("Get Store API Error:", error);
     return NextResponse.json(

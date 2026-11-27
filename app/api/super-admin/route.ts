@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { auth } from "@/app/auth";
 import { prisma } from "@/lib/prisma";
 import nodemailer from "nodemailer";
+import { randomInt } from "node:crypto";
+import { encrypt, decrypt } from "@/lib/encryption";
 
 // Konfigurasi Nodemailer untuk mengirim email ke Admin baru
 const transporter = nodemailer.createTransport({
@@ -13,6 +15,15 @@ const transporter = nodemailer.createTransport({
     pass: process.env.EMAIL_SERVER_PASSWORD,
   },
 });
+
+function safeDecrypt(value: string | null | undefined): string {
+  if (!value) return "";
+  try {
+    return decrypt(value);
+  } catch {
+    return value;
+  }
+}
 
 async function checkSuperAdmin() {
   const session = await auth();
@@ -35,7 +46,7 @@ export async function GET() {
   if (access.error) return access.error;
 
   try {
-    const users = await prisma.user.findMany({
+    const rawUsers = await prisma.user.findMany({
       where: {
         role: { in: ["USER", "ADMIN"] },
       },
@@ -46,8 +57,16 @@ export async function GET() {
         role: true,
         adminCode: true,
       },
-      orderBy: { username: "asc" },
     });
+
+    const users = rawUsers
+      .map((u) => ({
+        ...u,
+        username: safeDecrypt(u.username),
+        email: safeDecrypt(u.email),
+        adminCode: u.adminCode ? safeDecrypt(u.adminCode) : null,
+      }))
+      .sort((a, b) => (a.username || "").localeCompare(b.username || ""));
 
     return NextResponse.json({ users });
   } catch (error) {
@@ -104,21 +123,30 @@ export async function PATCH(request: Request) {
       );
     }
 
+    const plainEmail = safeDecrypt(target.email);
+    const plainUsername = safeDecrypt(target.username);
+
     // Jika dijadikan ADMIN: Gunakan kode yang sudah ada atau buat baru jika belum punya
-    let generatedCode = target.adminCode;
+    let plainAdminCode = target.adminCode
+      ? safeDecrypt(target.adminCode)
+      : null;
+    let encryptedAdminCode: string | null = null;
+
     if (role === "ADMIN") {
-      if (!generatedCode) {
-        generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
+      if (!plainAdminCode) {
+        plainAdminCode = randomInt(100000, 1000000).toString();
       }
+      encryptedAdminCode = encrypt(plainAdminCode);
     } else {
-      generatedCode = null;
+      plainAdminCode = null;
+      encryptedAdminCode = null;
     }
 
-    const updatedUser = await prisma.user.update({
+    const updatedRaw = await prisma.user.update({
       where: { id: userId },
       data: {
         role,
-        adminCode: generatedCode,
+        adminCode: encryptedAdminCode,
       },
       select: {
         id: true,
@@ -129,21 +157,30 @@ export async function PATCH(request: Request) {
       },
     });
 
+    const updatedUser = {
+      ...updatedRaw,
+      username: safeDecrypt(updatedRaw.username),
+      email: safeDecrypt(updatedRaw.email),
+      adminCode: updatedRaw.adminCode
+        ? safeDecrypt(updatedRaw.adminCode)
+        : null,
+    };
+
     // Jika role diubah menjadi ADMIN, kirimkan email berisi kode akses ke Gmail user tersebut
-    if (role === "ADMIN" && generatedCode) {
+    if (role === "ADMIN" && plainAdminCode) {
       try {
         await transporter.sendMail({
           from: `"Rulshop Security" <${process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER}>`,
-          to: target.email,
+          to: plainEmail,
           subject: "Hak Akses Admin Rulshop & Kode Akses",
           html: `
             <div style="font-family: Arial, sans-serif; padding: 20px; color: #333;">
               <h2 style="color: #2563eb;">Selamat! Anda Diangkat Menjadi Admin</h2>
-              <p>Halo, <b>${target.username || "Pengguna"}</b>,</p>
+              <p>Halo, <b>${plainUsername || "Pengguna"}</b>,</p>
               <p>Super Admin telah memberikan hak akses <b>ADMIN</b> kepada akun Anda di Rulshop.</p>
               <p>Berikut adalah <b>Kode Akses Admin</b> Anda untuk melakukan login:</p>
               <div style="background: #f3f4f6; padding: 15px; text-align: center; font-size: 24px; font-weight: bold; letter-spacing: 5px; color: #1f2937; border-radius: 8px; margin: 20px 0;">
-                ${generatedCode}
+                ${plainAdminCode}
               </div>
               <p>Gunakan kode ini bersama email dan password Anda pada halaman login Admin.</p>
             </div>
@@ -151,9 +188,8 @@ export async function PATCH(request: Request) {
         });
       } catch (mailError) {
         console.error("Gagal mengirim email kode akses admin:", mailError);
-        // Role tetap terupdate di database, namun kita beri informasi jika email gagal terkirim
         return NextResponse.json({
-          message: `Role diubah menjadi ADMIN, namun gagal mengirim email ke ${target.email}. Kode akses: ${generatedCode}`,
+          message: `Role diubah menjadi ADMIN, namun gagal mengirim email ke ${plainEmail}. Kode akses: ${plainAdminCode}`,
           user: updatedUser,
         });
       }
@@ -162,7 +198,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({
       message:
         role === "ADMIN"
-          ? `Role diubah menjadi ADMIN. Kode akses telah dikirim ke Gmail: ${target.email}`
+          ? `Role diubah menjadi ADMIN. Kode akses telah dikirim ke Gmail: ${plainEmail}`
           : "Role berhasil dikembalikan menjadi USER.",
       user: updatedUser,
     });
@@ -210,13 +246,16 @@ export async function DELETE(request: Request) {
       );
     }
 
+    const plainUsername = safeDecrypt(target.username);
+    const plainEmail = safeDecrypt(target.email);
+
     await prisma.user.delete({
       where: { id: target.id },
     });
 
     return NextResponse.json({
       success: true,
-      message: `Akun ${target.username || target.email} berhasil dihapus.`,
+      message: `Akun ${plainUsername || plainEmail} berhasil dihapus.`,
       deletedUserId: target.id,
     });
   } catch (error) {

@@ -5,6 +5,7 @@ import { auth } from "@/app/auth";
 import { sendToRabbitMQ } from "@/lib/rabbitmq";
 import midtransClient from "midtrans-client";
 import type { Prisma } from "@/generated/prisma/client";
+import { encrypt } from "@/lib/encryption";
 
 export const runtime = "nodejs";
 
@@ -167,6 +168,11 @@ export async function POST(req: Request) {
 
     const transactionId = `RUL-${randomUUID()}`;
 
+    const plainTelepon = customerDetails.telepon.trim();
+    const plainAlamat = customerDetails.alamat.trim();
+    const encryptedTelepon = encrypt(plainTelepon);
+    const encryptedAlamat = encrypt(plainAlamat);
+
     const orderRows = normalizedItems.map((item) => {
       const variant = variantMap.get(item.variantId)!;
 
@@ -179,8 +185,8 @@ export async function POST(req: Request) {
         totalHarga: variant.harga * item.quantity,
         gambar: variant.images[0]?.img ?? "",
         namaPenerima: customerDetails.namaPenerima.trim(),
-        telepon: customerDetails.telepon.trim(),
-        alamat: customerDetails.alamat.trim(),
+        telepon: encryptedTelepon,
+        alamat: encryptedAlamat,
         author: variant.product.ownerId,
         buyerId,
         produkId: variant.id,
@@ -189,26 +195,11 @@ export async function POST(req: Request) {
       };
     });
 
-    // Menggunakan Transaction agar pembuatan order dan pengurangan stok bersifat atomic (aman)
     try {
       await prisma.$transaction(async (tx) => {
-        // 1. Buat data order
-        await tx.order.createMany({ data: orderRows });
-
-        // 2. Kurangi stok dan tambahkan jumlah 'terjual' pada setiap variasi produk
-        for (const [variantId, quantity] of counts) {
-          await tx.variation.update({
-            where: { id: variantId },
-            data: {
-              stok: {
-                decrement: quantity,
-              },
-              terjual: {
-                increment: quantity,
-              },
-            },
-          });
-        }
+        await tx.order.createMany({
+          data: orderRows,
+        });
       });
     } catch (dbError) {
       console.error("Gagal menyimpan order & update stok:", dbError);
@@ -246,26 +237,11 @@ export async function POST(req: Request) {
         },
       });
     } catch (paymentError) {
-      // Jika pembuatan token Midtrans gagal, rollback/hapus order yang sudah dibuat
-      // dan kembalikan stok produk seperti semula
-      await prisma.$transaction(async (tx) => {
-        await tx.order.deleteMany({
-          where: { transactionId, buyerId },
-        });
-
-        for (const [variantId, quantity] of counts) {
-          await tx.variation.update({
-            where: { id: variantId },
-            data: {
-              stok: {
-                increment: quantity,
-              },
-              terjual: {
-                decrement: quantity,
-              },
-            },
-          });
-        }
+      await prisma.order.deleteMany({
+        where: {
+          transactionId,
+          buyerId,
+        },
       });
 
       throw paymentError;

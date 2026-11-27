@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { useState, useEffect } from "react";
+import { signIn, useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 export default function AdminLoginPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+
   const [step, setStep] = useState<"credentials" | "otp">("credentials");
   const [email, setEmail] = useState("");
   const [adminCode, setAdminCode] = useState("");
@@ -11,7 +15,19 @@ export default function AdminLoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Tahap 1: Validasi Email & Kode Akses, lalu Kirim OTP ke Gmail
+  useEffect(() => {
+    if (status === "loading" || !session?.user) return;
+
+    if (session.user.role === "SUPER_ADMIN") {
+      router.replace("/accesssuperadmin");
+      return;
+    }
+
+    if (session.user.role !== "ADMIN") {
+      router.replace("/");
+    }
+  }, [session, status, router]);
+
   async function handleRequestOtp(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -44,36 +60,21 @@ export default function AdminLoginPage() {
     }
   }
 
-  // Tahap 2: Verifikasi OTP lalu buat sesi NextAuth
   async function handleVerifyAndLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError("");
 
     try {
-      const verifyRes = await fetch("/api/admin/auth-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "verify_otp", email, otp }),
-      });
-
-      const verifyData = await verifyRes.json();
-
-      if (!verifyRes.ok) {
-        setError(verifyData.message || "Kode OTP salah.");
-        setLoading(false);
-        return;
-      }
-
       const res = await signIn("credentials", {
         email,
-        password: "ADMIN_BYPASS_PASS", // Mengirim password dummy otomatis
+        password: "ADMIN_BYPASS_PASS",
         otp,
         redirect: false,
       });
 
       if (res?.error) {
-        setError("Gagal membuat sesi login admin.");
+        setError("Kode OTP salah, kedaluwarsa, atau akses diblokir.");
         setLoading(false);
         return;
       }
@@ -83,6 +84,14 @@ export default function AdminLoginPage() {
       setError("Terjadi kesalahan saat verifikasi OTP.");
       setLoading(false);
     }
+  }
+
+  if (status === "loading") {
+    return (
+      <main className="min-h-screen bg-slate-100 flex items-center justify-center p-4 text-sm text-slate-600">
+        Memeriksa sesi...
+      </main>
+    );
   }
 
   return (

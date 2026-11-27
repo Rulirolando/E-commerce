@@ -6,7 +6,7 @@ type User = {
   id: string;
   username: string | null;
   email: string;
-  role: "USER" | "ADMIN" | "SUPER_ADMIN" | "SELLER";
+  role: "USER" | "ADMIN" | "SUPER_ADMIN";
   adminCode?: string | null; // <-- Tambahkan properti ini
 };
 

@@ -1,20 +1,29 @@
 import { auth } from "@/app/auth";
 import { redirect } from "next/navigation";
 import AccessAdminClient from "./AccessAdminClient";
+
 export default async function AccessAdminPage() {
   const session = await auth();
-  const isVerified = Boolean(
-    (session?.user as { isOtpVerified?: boolean } | undefined)?.isOtpVerified,
-  );
+
   if (!session?.user) {
     redirect("/auth/login");
   }
 
-  // Jika bukan ADMIN (misal USER biasa), lempar ke beranda
-  if (session.user.role !== "ADMIN" || !isVerified) {
+  if (session.user.role === "SUPER_ADMIN") {
+    return <AccessAdminClient />;
+  }
+
+  if (session.user.role !== "ADMIN") {
     redirect("/");
   }
 
-  // 3. Jika lolos (role benar-benar ADMIN), tampilkan halaman dashboard admin
+  const isVerified = Boolean(
+    (session.user as { isOtpVerified?: boolean } | undefined)?.isOtpVerified,
+  );
+
+  if (!isVerified) {
+    redirect("/accessadmin/login");
+  }
+
   return <AccessAdminClient />;
 }

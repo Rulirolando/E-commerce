@@ -32,7 +32,7 @@ export default function CardProduk({
         {" "}
         <div className="relative w-full">
           <Image
-            src={gambar || "/no-image.png"}
+            src={gambar || "/default-toko.png"}
             width={100}
             height={100}
             alt="foto barang"

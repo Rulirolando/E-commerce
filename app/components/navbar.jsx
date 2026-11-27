@@ -30,7 +30,6 @@ export default function Navbar({ className = "", currentUser }) {
   } = useChatStore();
 
   const user = currentUser?.user;
-  // console.log("Navbar user:", user);
   const userId = user?.id;
   const isLoggedIn = Boolean(userId);
 
@@ -96,7 +95,6 @@ export default function Navbar({ className = "", currentUser }) {
     };
 
     const handleNewMessage = (msg) => {
-      // Jika pesan masuk dari orang lain dan user sedang tidak di halaman chat room tersebut
       if (msg.senderId !== userId && !pathnameRef.current.startsWith("/chat")) {
         incrementUnreadChat();
       }
@@ -141,7 +139,7 @@ export default function Navbar({ className = "", currentUser }) {
       <button
         onClick={toggleDarkMode}
         aria-label="Toggle Dark Mode"
-        className="text-2xl rounded-full hover:bg-slate-700 transition-colors duration-300"
+        className="text-2xl rounded-full hover:bg-slate-700 transition-colors duration-300 cursor-pointer"
       >
         {isDarkMode ? <IoSunny /> : <IoMoon />}
       </button>
@@ -155,7 +153,7 @@ export default function Navbar({ className = "", currentUser }) {
         >
           <FaRegBell className="text-2xl" />
           {unreadCount > 0 && (
-            <span className="absolute top-1  bg-red-600 text-white text-[10px] font-bold  py-0.5 rounded-full border-2 border-[#3C467B] dark:border-slate-900">
+            <span className="absolute top-1 bg-red-600 text-white text-[10px] font-bold py-0.5 rounded-full border-2 border-[#3C467B] dark:border-slate-900">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
@@ -180,7 +178,7 @@ export default function Navbar({ className = "", currentUser }) {
 
       <Link
         href="/keranjang"
-        aria-label="Keranjang Belanja "
+        aria-label="Keranjang Belanja"
         className="relative p-2 hover:bg-slate-700 rounded-full transition-all"
       >
         <SlBasket className="text-2xl" />
@@ -191,19 +189,8 @@ export default function Navbar({ className = "", currentUser }) {
           <>
             <button
               type="button"
-              onClick={() => {
-                if (
-                  user?.role == "ADMIN" ||
-                  user?.role == "SUPER_ADMIN" ||
-                  user?.role == "USER"
-                ) {
-                  // Sudah login sebagai user biasa (belum jadi penjual) -> arahkan ke halaman pendaftaran/aktivasi penjual
-                  router.push("/seller/login");
-                } else if (user?.role == "SELLER") {
-                  router.push("/seller/dashboard");
-                }
-              }}
-              className="cursor-pointer"
+              onClick={() => router.push("/seller/dashboard")}
+              className="cursor-pointer hover:underline"
             >
               Mulai Menjual
             </button>

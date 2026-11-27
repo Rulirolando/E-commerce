@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { decrypt } from "@/lib/encryption";
 
 export async function POST(req: Request) {
   try {
@@ -106,7 +107,15 @@ export async function GET() {
 
       return {
         ...product,
-        avgRating: parseFloat(avgRating.toFixed(1)), // Contoh: 4.5
+        owner: product.owner
+          ? {
+              ...product.owner,
+              username: product.owner.username
+                ? decrypt(product.owner.username)
+                : "",
+            }
+          : null,
+        avgRating: parseFloat(avgRating.toFixed(1)),
         totalReviews: totalReviews,
         totalSemuaStokVariasi: totalSemuaStokVariasi,
       };

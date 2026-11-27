@@ -2,7 +2,7 @@ import "next-auth";
 import "next-auth/jwt";
 import type { DefaultSession } from "next-auth";
 
-type AppRole = "USER" | "ADMIN" | "SUPER_ADMIN" | "SELLER";
+type AppRole = "USER" | "ADMIN" | "SUPER_ADMIN";
 
 declare module "next-auth" {
   interface User {

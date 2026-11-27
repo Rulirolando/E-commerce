@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/app/auth";
 import { prisma } from "@/lib/prisma";
+import { decrypt } from "@/lib/encryption";
 
 const PAID_STATUSES = ["Dibayar", "Dikemas", "Dikirim", "Selesai"];
 
@@ -17,11 +18,19 @@ async function checkAdmin() {
     };
   }
 
-  if (session.user.role !== "ADMIN" && session.user.role !== "SUPER_ADMIN") {
+  if (session.user.role === "SUPER_ADMIN") {
+    return { ok: true as const };
+  }
+
+  const isOtpVerified = Boolean(
+    (session.user as { isOtpVerified?: boolean } | undefined)?.isOtpVerified,
+  );
+
+  if (session.user.role !== "ADMIN" || !isOtpVerified) {
     return {
       ok: false as const,
       response: NextResponse.json(
-        { message: "Akses ditolak." },
+        { message: "Akses ditolak. Verifikasi OTP diperlukan." },
         { status: 403 },
       ),
     };
@@ -33,6 +42,17 @@ async function checkAdmin() {
 function csvEscape(value: unknown) {
   const text = String(value ?? "");
   return `"${text.replace(/"/g, '""')}"`;
+}
+
+function decryptUserFields<
+  T extends { username?: string | null; email?: string | null } | null,
+>(user: T) {
+  if (!user) return user;
+  return {
+    ...user,
+    username: user.username ? decrypt(user.username) : "",
+    email: user.email ? decrypt(user.email) : "",
+  };
 }
 
 export async function GET(request: NextRequest) {
@@ -87,18 +107,28 @@ export async function GET(request: NextRequest) {
         "ID Transaksi",
       ];
 
-      const rows = orders.map((order) => [
-        order.id,
-        order.createdAt.toISOString(),
-        order.buyer?.username ?? "",
-        order.buyer?.email ?? "",
-        order.produk?.product?.owner?.username ?? "",
-        order.produk?.product?.nama ?? order.nama,
-        order.jumlah,
-        order.totalHarga,
-        order.status,
-        order.transactionId ?? "",
-      ]);
+      const rows = orders.map((order) => {
+        const buyerUsername = order.buyer?.username
+          ? decrypt(order.buyer.username)
+          : "";
+        const buyerEmail = order.buyer?.email ? decrypt(order.buyer.email) : "";
+        const sellerUsername = order.produk?.product?.owner?.username
+          ? decrypt(order.produk.product.owner.username)
+          : "";
+
+        return [
+          order.id,
+          order.createdAt.toISOString(),
+          buyerUsername,
+          buyerEmail,
+          sellerUsername,
+          order.produk?.product?.nama ?? order.nama,
+          order.jumlah,
+          order.totalHarga,
+          order.status,
+          order.transactionId ?? "",
+        ];
+      });
 
       const csv = [header, ...rows]
         .map((row) => row.map(csvEscape).join(","))
@@ -120,10 +150,10 @@ export async function GET(request: NextRequest) {
       removedProducts,
       totalOrders,
       paidOrders,
-      products,
-      recentOrders,
+      rawProducts,
+      rawRecentOrders,
       allOrders,
-      bankAccounts,
+      rawBankAccounts,
     ] = await Promise.all([
       prisma.user.count(),
       prisma.product.count(),
@@ -181,6 +211,32 @@ export async function GET(request: NextRequest) {
         orderBy: { createdAt: "desc" },
       }),
     ]);
+
+    const products = rawProducts.map((product) => ({
+      ...product,
+      owner: decryptUserFields(product.owner),
+    }));
+
+    const recentOrders = rawRecentOrders.map((order) => ({
+      ...order,
+      buyer: decryptUserFields(order.buyer),
+      produk: order.produk
+        ? {
+            ...order.produk,
+            product: order.produk.product
+              ? {
+                  ...order.produk.product,
+                  owner: decryptUserFields(order.produk.product.owner),
+                }
+              : null,
+          }
+        : null,
+    }));
+
+    const bankAccounts = rawBankAccounts.map((bank) => ({
+      ...bank,
+      user: decryptUserFields(bank.user),
+    }));
 
     const totalRevenue = allOrders.reduce(
       (sum, order) => sum + Number(order.totalHarga ?? 0),

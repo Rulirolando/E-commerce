@@ -5,18 +5,38 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+const LOCK_STORAGE_PREFIX = "rulshop_login_lock_";
+
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [emailInput, setEmailInput] = useState("");
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [lockSeconds, setLockSeconds] = useState(0);
+
+  // Cek sisa waktu lock saat email berubah atau halaman dimuat
+  useEffect(() => {
+    const key = `${LOCK_STORAGE_PREFIX}${(emailInput || "default").trim().toLowerCase()}`;
+    const savedUntil = Number(sessionStorage.getItem(key) || "0");
+    if (savedUntil > Date.now()) {
+      setLockSeconds(Math.ceil((savedUntil - Date.now()) / 1000));
+    } else {
+      setLockSeconds(0);
+    }
+  }, [emailInput]);
 
   useEffect(() => {
     if (lockSeconds <= 0) return;
 
     const timer = setInterval(() => {
-      setLockSeconds((prev) => Math.max(0, prev - 1));
+      setLockSeconds((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
 
     return () => clearInterval(timer);
@@ -24,12 +44,16 @@ export default function LoginPage() {
 
   const handleCredentialsLogin = async (e) => {
     e.preventDefault();
+    if (lockSeconds > 0) return;
+
     setLoading(true);
     setError("");
 
     const formData = new FormData(e.currentTarget);
-    const email = formData.get("email");
-    const password = formData.get("password");
+    const email = String(formData.get("email") || "")
+      .trim()
+      .toLowerCase();
+    const password = String(formData.get("password") || "");
 
     sessionStorage.setItem("temp_pass", password);
 
@@ -48,9 +72,14 @@ export default function LoginPage() {
         sessionStorage.removeItem("temp_pass");
 
         if (data.locked) {
-          setLockSeconds(data.remainingSeconds || 120);
+          const seconds = Number(data.remainingSeconds) || 120;
+          setLockSeconds(seconds);
+          const key = `${LOCK_STORAGE_PREFIX}${email || "default"}`;
+          sessionStorage.setItem(key, String(Date.now() + seconds * 1000));
         }
       } else {
+        const key = `${LOCK_STORAGE_PREFIX}${email || "default"}`;
+        sessionStorage.removeItem(key);
         router.push(
           `/auth/verify?email=${encodeURIComponent(email)}&purpose=login`,
         );
@@ -64,6 +93,12 @@ export default function LoginPage() {
 
   const handleGoogleLogin = async () => {
     await signIn("google", { callbackUrl: "/" });
+  };
+
+  const formatCountdown = (secs) => {
+    const minutes = Math.floor(secs / 60);
+    const seconds = secs % 60;
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   };
 
   return (
@@ -81,6 +116,13 @@ export default function LoginPage() {
           </div>
         )}
 
+        {lockSeconds > 0 && (
+          <div className="bg-amber-50 text-amber-700 text-xs p-2.5 rounded-lg my-1 border border-amber-200 text-center font-semibold">
+            ⏳ Percobaan login dibatasi. Tunggu {formatCountdown(lockSeconds)}{" "}
+            sebelum mencoba lagi.
+          </div>
+        )}
+
         <form
           onSubmit={handleCredentialsLogin}
           className="flex flex-col gap-3 mt-4"
@@ -89,6 +131,8 @@ export default function LoginPage() {
             name="email"
             type="email"
             required
+            value={emailInput}
+            onChange={(e) => setEmailInput(e.target.value)}
             placeholder="Email"
             className="p-2 border-2 border-blue-400 rounded-md text-sm"
           />
@@ -104,7 +148,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-2 top-2 text-xs text-blue-500"
+              className="absolute right-2 top-2 text-xs text-blue-500 cursor-pointer"
             >
               {showPassword ? "Hide" : "Show"}
             </button>
@@ -122,14 +166,12 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading || lockSeconds > 0}
-            className="p-2 bg-blue-400 text-white rounded-md hover:bg-blue-500 disabled:bg-gray-300 font-semibold"
+            className="p-2 bg-blue-400 text-white rounded-md hover:bg-blue-500 disabled:bg-gray-300 font-semibold cursor-pointer"
           >
             {loading
               ? "Mengirim OTP..."
               : lockSeconds > 0
-                ? `Tunggu ${Math.floor(lockSeconds / 60)}:${String(
-                    lockSeconds % 60,
-                  ).padStart(2, "0")}`
+                ? `Tunggu ${formatCountdown(lockSeconds)}`
                 : "Masuk"}
           </button>
         </form>
@@ -139,7 +181,7 @@ export default function LoginPage() {
         <button
           onClick={handleGoogleLogin}
           type="button"
-          className="p-2 border border-blue-400 rounded-md text-blue-500 hover:bg-blue-50 w-full text-sm font-semibold"
+          className="p-2 border border-blue-400 rounded-md text-blue-500 hover:bg-blue-50 w-full text-sm font-semibold cursor-pointer"
         >
           Masuk dengan Google
         </button>

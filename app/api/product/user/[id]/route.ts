@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { decrypt } from "@/lib/encryption";
+
 export async function GET(
   req: Request,
-  { params }: { params: Promise<{ id: string }> }, // Gunakan Promise
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id } = await params;
@@ -27,18 +29,21 @@ export async function GET(
         { status: 404 },
       );
     }
-    const processedProducts = product.map((product) => {
-      const totalReviews = product.review.length;
-      const sumRating = product.review.reduce(
-        (acc, rev) => acc + rev.rating,
-        0,
-      );
 
+    const processedProducts = product.map((item) => {
+      const totalReviews = item.review.length;
+      const sumRating = item.review.reduce((acc, rev) => acc + rev.rating, 0);
       const avgRating = totalReviews > 0 ? sumRating / totalReviews : 0;
 
       return {
-        ...product,
-        avgRating: parseFloat(avgRating.toFixed(1)), // Contoh: 4.5
+        ...item,
+        owner: item.owner
+          ? {
+              ...item.owner,
+              username: item.owner.username ? decrypt(item.owner.username) : "",
+            }
+          : null,
+        avgRating: parseFloat(avgRating.toFixed(1)),
         totalReviews: totalReviews,
       };
     });

@@ -4,24 +4,35 @@ import DragDropUploader from "./DragDropUploader";
 import { useState } from "react";
 
 export default function ProfileEditModal({ user, setUser, onClose }) {
-  // console.log("onclose", onClose);
-  // console.log("user", user);
-
   const [nama, setNama] = useState(user?.nama || "");
   const [email, setEmail] = useState(user?.email || "");
   const [telepon, setTelepon] = useState(user?.noTelp || "");
-  const [tanggalLahir, setTanggalLahir] = useState(user?.tanggalLahir || "");
+  const [tanggalLahir, setTanggalLahir] = useState(
+    user?.tanggalLahir ? String(user.tanggalLahir).slice(0, 10) : "",
+  );
   const [gender, setGender] = useState(user?.jenisKelamin || "");
   const [foto, setFoto] = useState(user?.imgProfile || "");
 
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const [success, setSuccess] = useState("");
 
   // =====================
   //      SIMPAN DATA
   // =====================
   const saveChanges = async () => {
+    const targetId = user?.id;
+    if (!targetId) {
+      setErrorMsg("ID pengguna tidak ditemukan.");
+      return;
+    }
+
+    setSaving(true);
+    setErrorMsg("");
+    setSuccess("");
+
     try {
-      const res = await fetch(`/api/profile/${user.username}`, {
+      const res = await fetch(`/api/profile/${encodeURIComponent(targetId)}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -36,20 +47,23 @@ export default function ProfileEditModal({ user, setUser, onClose }) {
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        alert(data.message || "Gagal update");
+        setErrorMsg(data.message || "Gagal memperbarui profil.");
+        setSaving(false);
         return;
       }
-      setUser(data);
 
+      setUser(data);
       setSuccess("Profil berhasil diperbarui!");
 
       setTimeout(() => {
         onClose();
-      }, 1500);
+      }, 1000);
     } catch {
       console.error("Error updating profile.");
+      setErrorMsg("Terjadi kesalahan saat memperbarui profil.");
+      setSaving(false);
     }
   };
 
@@ -82,7 +96,7 @@ export default function ProfileEditModal({ user, setUser, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/30 flex justify-center items-center backdrop-blur-sm px-4 transition-all">
-      <div className="bg-white p-2 rounded-xl shadow-2xl w-full h-fit max-w-md space-y-6 border-transparent dark:bg-slate-900 dark:border-slate-800 transition-colors">
+      <div className="bg-white p-4 rounded-xl shadow-2xl w-full h-fit max-w-md space-y-6 border-transparent dark:bg-slate-900 dark:border-slate-800 transition-colors">
         <h2 className="text-2xl font-bold text-gray-800 text-center dark:text-white">
           Edit Profile
         </h2>
@@ -98,7 +112,7 @@ export default function ProfileEditModal({ user, setUser, onClose }) {
         </div>
 
         {/* Form Fields */}
-        <div className="space-y-1">
+        <div className="space-y-2">
           {inputFilter("Nama", "Nama Lengkap", nama, "text", (e) =>
             setNama(e.target.value),
           )}
@@ -125,7 +139,6 @@ export default function ProfileEditModal({ user, setUser, onClose }) {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            {}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-slate-300">
                 Tanggal Lahir
@@ -154,20 +167,31 @@ export default function ProfileEditModal({ user, setUser, onClose }) {
           </div>
         </div>
 
-        {success && <p className="text-sm text-green-600">{success}</p>}
+        {errorMsg && (
+          <p className="text-sm text-red-600 dark:text-red-400">{errorMsg}</p>
+        )}
+        {success && (
+          <p className="text-sm text-green-600 dark:text-green-400">
+            {success}
+          </p>
+        )}
 
-        <div className="flex justify-end gap-4 pt-4">
+        <div className="flex justify-end gap-4 pt-2">
           <button
-            className="px-6 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors"
+            type="button"
+            disabled={saving}
+            className="px-6 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors cursor-pointer disabled:opacity-50"
             onClick={onClose}
           >
             Batal
           </button>
           <button
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            type="button"
+            disabled={saving}
+            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors cursor-pointer disabled:opacity-50"
             onClick={saveChanges}
           >
-            Simpan
+            {saving ? "Menyimpan..." : "Simpan"}
           </button>
         </div>
       </div>

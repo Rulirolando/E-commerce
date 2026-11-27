@@ -5,6 +5,39 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { timingSafeEqual } from "crypto";
+import { decrypt } from "./../lib/encryption";
+
+function safeDecrypt(value: string | null | undefined): string {
+  if (!value) return "";
+  try {
+    return decrypt(value);
+  } catch {
+    return value;
+  }
+}
+
+async function findUserByPlainEmail(plainEmail: string) {
+  const target = plainEmail.trim().toLowerCase();
+  const users = await prisma.user.findMany();
+  return (
+    users.find((u) => safeDecrypt(u.email).trim().toLowerCase() === target) ||
+    null
+  );
+}
+
+async function findOtpByPlainEmail(
+  plainEmail: string,
+  type?: "LOGIN" | "REGISTER",
+) {
+  const target = plainEmail.trim().toLowerCase();
+  const otps = await prisma.otp.findMany({
+    where: type ? { type } : undefined,
+  });
+  return (
+    otps.find((o) => safeDecrypt(o.email).trim().toLowerCase() === target) ||
+    null
+  );
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
@@ -40,105 +73,35 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const otp =
           typeof credentials?.otp === "string" ? credentials.otp.trim() : "";
 
-        const user = await prisma.user.findUnique({ where: { email } });
-        if (!user || !user.password || !user.emailVerified) {
-          // console.log("[authorize] user tidak ada / belum verifikasi");
-          return null;
-        }
-
-        // =========================================================================
-        // KHUSUS PENJUAL (Login via Bypass OTP Gmail yang divalidasi API seller)
-        // =========================================================================
-        if (password === "SELLER_OTP_BYPASS") {
-          //console.log("[authorize] Sesi login penjual terdeteksi via OTP");
-          return {
-            id: user.id,
-            email: user.email,
-            name: user.username || user.nama,
-            image: user.imgProfile,
-            role: user.role,
-            isSellerSession: true, // Penanda khusus sesi penjual
-          };
-        }
-
-        if (user.role === "SUPER_ADMIN" || user.role === "ADMIN") {
-          // Pastikan format OTP 6 digit valid
-          if (!/^\d{6}$/.test(otp)) {
-            // console.log(
-            // "[authorize] OTP admin/super_admin tidak valid formatnya",
-            //  );
-            return null;
-          }
-
-          // Cek apakah ada record OTP yang sah di database (sudah diverifikasi oleh endpoint API)
-          const rec = await prisma.otp.findUnique({ where: { email } });
-
-          if (
-            !rec ||
-            rec.type !== "LOGIN" ||
-            rec.blocked ||
-            rec.attempts >= 3 ||
-            rec.expiresAt <= new Date()
-          ) {
-            /*  console.log(
-              "[authorize] record OTP admin/super_admin bermasalah/kedaluwarsa",
-            ); */
-            return null;
-          }
-
-          const a = Buffer.from(rec.code);
-          const b = Buffer.from(otp);
-          const otpMatch = a.length === b.length && timingSafeEqual(a, b);
-
-          if (!otpMatch) {
-            //console.log("[authorize] OTP admin/super_admin tidak cocok");
-            return null;
-          }
-
-          // Hapus OTP setelah berhasil digunakan untuk membuat sesi
-          await prisma.otp.delete({ where: { id: rec.id } }).catch(() => {});
-
-          return {
-            id: user.id,
-            email: user.email,
-            name: user.username || user.nama,
-            image: user.imgProfile,
-            role: user.role,
-            isOtpVerified: true, // Penanda bahwa admin/super_admin sah melewati verifikasi
-          };
-        }
-
         if (!email || !password || !/^\d{6}$/.test(otp)) {
-          /* console.log("[authorize] input tidak valid", {
-            email: !!email,
-            password: !!password,
-            otpLength: otp.length,
-          }); */
           return null;
         }
 
-        if (user.loginLockedUntil && user.loginLockedUntil > new Date()) {
-          //console.log("[authorize] akun terkunci");
+        const user = await findUserByPlainEmail(email);
+        if (!user || !user.password || !user.emailVerified) {
           return null;
         }
 
-        const validPassword = await bcrypt.compare(password, user.password);
-        if (!validPassword) {
-          // console.log("[authorize] password salah");
-          return null;
+        const decryptedEmail = safeDecrypt(user.email);
+        const decryptedUsername = safeDecrypt(user.username);
+
+        // Login khusus Admin via /accessadmin/login (kode akses Super Admin + OTP)
+        const isAdminPortalLogin =
+          user.role === "ADMIN" && password === "ADMIN_BYPASS_PASS";
+
+        if (!isAdminPortalLogin) {
+          if (user.loginLockedUntil && user.loginLockedUntil > new Date()) {
+            return null;
+          }
+
+          const validPassword = await bcrypt.compare(password, user.password);
+          if (!validPassword) {
+            return null;
+          }
         }
 
-        const rec = await prisma.otp.findUnique({ where: { email } });
+        const rec = await findOtpByPlainEmail(email, "LOGIN");
 
-        /*  console.log("[authorize] Cek data OTP:", {
-          ditemukan: !!rec,
-          typeDb: rec?.type,
-          codeDb: rec?.code,
-          codeInput: otp,
-          expiresAt: rec?.expiresAt,
-          sekarang: new Date(),
-        });
- */
         if (
           !rec ||
           rec.type !== "LOGIN" ||
@@ -146,22 +109,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           rec.attempts >= 3 ||
           rec.expiresAt <= new Date()
         ) {
-          /*  console.log("[authorize] record OTP bermasalah", {
-            ada: !!rec,
-            type: rec?.type,
-            blocked: rec?.blocked,
-            attempts: rec?.attempts,
-            expiresAt: rec?.expiresAt,
-          }); */
           return null;
         }
 
-        const a = Buffer.from(rec.code);
+        const a = Buffer.from(String(rec.code).trim());
         const b = Buffer.from(otp);
         const otpMatch = a.length === b.length && timingSafeEqual(a, b);
 
         if (!otpMatch) {
-          //console.log("[authorize] OTP tidak cocok");
           const attempts = rec.attempts + 1;
           await prisma.otp.update({
             where: { id: rec.id },
@@ -170,19 +125,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        await prisma.otp.delete({ where: { id: rec.id } });
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { failedLoginAttempts: 0, loginLockedUntil: null },
-        });
+        await prisma.otp.delete({ where: { id: rec.id } }).catch(() => {});
+
+        if (!isAdminPortalLogin) {
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { failedLoginAttempts: 0, loginLockedUntil: null },
+          });
+        }
 
         return {
           id: user.id,
-          email: user.email,
-          name: user.username || user.nama,
+          email: decryptedEmail,
+          name: decryptedUsername || safeDecrypt(user.nama) || "",
           image: user.imgProfile,
           role: user.role,
-          isOtpVerified: true,
+          isOtpVerified: isAdminPortalLogin || user.role === "SUPER_ADMIN",
         };
       },
     }),
@@ -199,9 +157,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.isOtpVerified = Boolean(
           (user as { isOtpVerified?: boolean }).isOtpVerified,
         );
-        token.isSellerSession = Boolean(
-          (user as { isSellerSession?: boolean }).isSellerSession,
-        );
+        token.adminLoginAt = (user as { isOtpVerified?: boolean }).isOtpVerified
+          ? Date.now()
+          : null;
       }
 
       if (token.id) {
@@ -218,10 +176,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
         if (dbUser) {
           token.id = dbUser.id;
-          token.email = dbUser.email;
-          token.name = dbUser.username || dbUser.nama || "";
+          token.email = safeDecrypt(dbUser.email);
+          token.name =
+            safeDecrypt(dbUser.username) || safeDecrypt(dbUser.nama) || "";
           token.picture = dbUser.imgProfile || "";
           token.role = dbUser.role;
+
+          if (dbUser.role !== "ADMIN" && dbUser.role !== "SUPER_ADMIN") {
+            token.isOtpVerified = false;
+            token.adminLoginAt = null;
+          }
         }
       }
 
@@ -242,13 +206,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         (session.user as { isOtpVerified?: boolean }).isOtpVerified = Boolean(
           token.isOtpVerified,
         );
-        (session.user as { isSellerSession?: boolean }).isSellerSession =
-          Boolean(token.isSellerSession);
       }
 
       return session;
     },
-    // Pastikan signIn callback bersih seperti ini
     async signIn({ user }) {
       if (!user) return false;
       return true;

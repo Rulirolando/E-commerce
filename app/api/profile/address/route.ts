@@ -1,5 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { encrypt, decrypt } from "@/lib/encryption";
+
+function safeDecrypt(value: string | null | undefined): string {
+  if (!value) return "";
+  try {
+    return decrypt(value);
+  } catch {
+    return value;
+  }
+}
 
 export async function POST(req: Request) {
   try {
@@ -21,11 +31,16 @@ export async function POST(req: Request) {
       });
     }
 
+    const encryptedAlamat =
+      typeof data.alamat === "string" && data.alamat.trim() !== ""
+        ? encrypt(data.alamat.trim())
+        : "";
+
     await prisma.address.create({
       data: {
         userId: data.userId,
         nama: data.nama,
-        alamat: data.alamat,
+        alamat: encryptedAlamat,
         telepon: String(data.telepon),
         lokasi: data.lokasi,
         status: data.status || false,
@@ -37,7 +52,12 @@ export async function POST(req: Request) {
       orderBy: { status: "desc" },
     });
 
-    return NextResponse.json(allAddresses, { status: 201 });
+    const decryptedAddresses = allAddresses.map((addr) => ({
+      ...addr,
+      alamat: safeDecrypt(addr.alamat),
+    }));
+
+    return NextResponse.json(decryptedAddresses, { status: 201 });
   } catch (error) {
     console.error("Prisma Error:", error);
     return NextResponse.json(
@@ -77,7 +97,10 @@ export async function PATCH(request: Request) {
 
     return NextResponse.json({
       message: "Status updated successfully",
-      data: updatedAddress,
+      data: {
+        ...updatedAddress,
+        alamat: safeDecrypt(updatedAddress.alamat),
+      },
     });
   } catch (error) {
     console.error("API Error:", error);

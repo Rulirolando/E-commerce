@@ -26,7 +26,8 @@ import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function ProfilePage({ userId, currentUser }) {
-  const [user, setUser] = useState({});
+  const [user, setUser] = useState(null);
+  const [loadingUser, setLoadingUser] = useState(true);
   const [username, setUsername] = useState(null);
   const [activeMenu, setActiveMenu] = useState("profile");
   const [activePesananMenu, setActivePesananMenu] = useState("semuapesanan");
@@ -191,8 +192,14 @@ export default function ProfilePage({ userId, currentUser }) {
   }, [fetchAddresses, userId]);
 
   useEffect(() => {
+    if (!userId) {
+      setUser(null);
+      setLoadingUser(false);
+      return;
+    }
     const fetchUser = async () => {
       try {
+        setLoadingUser(true);
         const res = await fetch(`/api/profile/${userId}`, {
           method: "GET",
           headers: { "Content-Type": "application/json" },
@@ -208,6 +215,8 @@ export default function ProfilePage({ userId, currentUser }) {
         setUsername(data.username);
       } catch (error) {
         console.error("FETCH USER ERROR:", error);
+      } finally {
+        setLoadingUser(false);
       }
     };
     fetchUser();
@@ -386,6 +395,17 @@ export default function ProfilePage({ userId, currentUser }) {
     </div>
   );
 
+  if (loadingUser) {
+    return (
+      <main className="min-h-screen bg-blue-100 flex items-center justify-center p-6 dark:bg-slate-950">
+        <div className="flex items-center gap-3 rounded-2xl bg-white px-6 py-4 shadow-md dark:bg-slate-900 dark:text-slate-100">
+          <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+          <span className="text-sm font-medium">Memuat profil pengguna...</span>
+        </div>
+      </main>
+    );
+  }
+
   if (!user) return <div>User tidak ditemukan</div>;
 
   return (
@@ -397,7 +417,11 @@ export default function ProfilePage({ userId, currentUser }) {
           <div className="flex flex-col items-center">
             <Image
               id={user.id}
-              src={currentUser?.user?.image || user?.imgProfile || ""}
+              src={
+                currentUser?.user?.image ||
+                user?.imgProfile ||
+                "/default-profile.png"
+              }
               alt="Profile"
               loading="eager"
               width={50}

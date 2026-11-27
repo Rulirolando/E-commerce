@@ -77,7 +77,6 @@ function VerifyContent() {
 
     startTransition(async () => {
       try {
-        // ===== ALUR LOGIN: OTP diverifikasi di dalam authorize() =====
         if (purpose === "login") {
           const loginResult = await loginWithOtpAction(
             email,
@@ -98,7 +97,6 @@ function VerifyContent() {
           return;
         }
 
-        // ===== ALUR REGISTER =====
         const result = await verifyOtpAction(email, code.trim());
 
         if (result?.error) {
@@ -167,7 +165,7 @@ function VerifyContent() {
             <button
               type="button"
               onClick={() => router.replace("/auth/login")}
-              className="text-sm font-semibold text-blue-600 underline"
+              className="text-sm font-semibold text-blue-600 underline cursor-pointer"
             >
               Kembali ke halaman login
             </button>
@@ -221,7 +219,7 @@ function VerifyContent() {
           <button
             type="submit"
             disabled={isPending || success || !email || remainingTime <= 0}
-            className="rounded-md bg-blue-500 p-3 font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-gray-300"
+            className="rounded-md bg-blue-500 p-3 font-semibold text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-gray-300 cursor-pointer"
           >
             {isPending ? "Memproses..." : "Verifikasi OTP"}
           </button>
@@ -243,7 +241,7 @@ function VerifyContent() {
             type="button"
             onClick={handleResend}
             disabled={isPending || success || !email || resendCooldown > 0}
-            className="text-sm font-semibold text-blue-600 underline disabled:cursor-not-allowed disabled:text-gray-400"
+            className="text-sm font-semibold text-blue-600 underline disabled:cursor-not-allowed disabled:text-gray-400 cursor-pointer"
           >
             {resendCooldown > 0
               ? `Kirim ulang OTP dalam ${resendCooldown} detik`

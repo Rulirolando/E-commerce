@@ -112,3 +112,13 @@ export type Payout = Prisma.PayoutModel
  * 
  */
 export type Store = Prisma.StoreModel
+/**
+ * Model OAuthClient
+ * 
+ */
+export type OAuthClient = Prisma.OAuthClientModel
+/**
+ * Model OAuthAuthCode
+ * 
+ */
+export type OAuthAuthCode = Prisma.OAuthAuthCodeModel

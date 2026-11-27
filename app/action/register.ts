@@ -8,7 +8,42 @@ import nodemailer from "nodemailer";
 import { redirect } from "next/navigation";
 import { registerSchema } from "@/lib/zod";
 import { ZodError } from "zod";
-import { randomInt } from "crypto";
+import crypto, { randomInt } from "crypto";
+
+const ENCRYPTION_KEY =
+  process.env.ENCRYPTION_KEY || "12345678901234567890123456789012";
+
+// Fungsi untuk Enkripsi data sebelum disimpan ke database
+function encrypt(text: string) {
+  const iv = crypto.randomBytes(16);
+  const cipher = crypto.createCipheriv(
+    "aes-256-cbc",
+    Buffer.from(ENCRYPTION_KEY),
+    iv,
+  );
+  let encrypted = cipher.update(text);
+  encrypted = Buffer.concat([encrypted, cipher.final()]);
+  return iv.toString("hex") + ":" + encrypted.toString("hex");
+}
+
+// Fungsi untuk Dekripsi data dari database
+function decrypt(text: string) {
+  try {
+    const textParts = text.split(":");
+    const iv = Buffer.from(textParts.shift()!, "hex");
+    const encryptedText = Buffer.from(textParts.join(":"), "hex");
+    const decipher = crypto.createDecipheriv(
+      "aes-256-cbc",
+      Buffer.from(ENCRYPTION_KEY),
+      iv,
+    );
+    let decrypted = decipher.update(encryptedText);
+    decrypted = Buffer.concat([decrypted, decipher.final()]);
+    return decrypted.toString();
+  } catch {
+    return text;
+  }
+}
 
 export interface RegisterState {
   error?: string;
@@ -36,49 +71,70 @@ export async function registerUser(
     }
 
     const validated = registerSchema.parse(data);
-    userEmail = validated.email;
+    const normalizedEmail = validated.email.trim().toLowerCase();
+    const normalizedUsername = validated.username.trim();
+    userEmail = normalizedEmail;
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email: validated.email },
+    // Cek email & username yang sudah ada di tabel User (karena terenkripsi, dekripsi saat dicek)
+    const allUsers = await prisma.user.findMany({
+      select: { id: true, email: true, username: true },
     });
 
+    const existingUser = allUsers.find(
+      (u) => decrypt(u.email).toLowerCase() === normalizedEmail,
+    );
     if (existingUser) {
       return { error: "Email sudah digunakan" };
     }
 
-    const existingUsername = await prisma.user.findUnique({
-      where: { username: validated.username },
-    });
-
+    const existingUsername = allUsers.find(
+      (u) =>
+        decrypt(u.username).toLowerCase() === normalizedUsername.toLowerCase(),
+    );
     if (existingUsername) {
       return { error: "Username sudah digunakan" };
     }
 
     const hashedPassword = await bcrypt.hash(validated.password, 10);
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = randomInt(100000, 1000000).toString();
+    const encryptedUsername = encrypt(normalizedUsername);
+    const encryptedEmail = encrypt(normalizedEmail);
 
-    await prisma.otp.upsert({
-      where: { email: validated.email },
-      update: {
-        username: validated.username,
-        password: hashedPassword,
-        code: otp,
-        type: "REGISTER",
-        attempts: 0,
-        blocked: false,
-        expiresAt: new Date(Date.now() + 2 * 60 * 1000),
-      },
-      create: {
-        username: validated.username,
-        password: hashedPassword,
-        email: validated.email,
-        code: otp,
-        expiresAt: new Date(Date.now() + 2 * 60 * 1000),
-        type: "REGISTER",
-        attempts: 0,
-        blocked: false,
-      },
+    // Cari record OTP berdasarkan email yang didekripsi
+    const existingOtpList = await prisma.otp.findMany({
+      where: { type: "REGISTER" },
     });
+    const existingOtp = existingOtpList.find(
+      (item) => decrypt(item.email).toLowerCase() === normalizedEmail,
+    );
+
+    if (existingOtp) {
+      await prisma.otp.update({
+        where: { id: existingOtp.id },
+        data: {
+          username: encryptedUsername,
+          email: encryptedEmail,
+          password: hashedPassword,
+          code: otp,
+          attempts: 0,
+          blocked: false,
+          expiresAt: new Date(Date.now() + 2 * 60 * 1000),
+        },
+      });
+    } else {
+      await prisma.otp.create({
+        data: {
+          username: encryptedUsername,
+          email: encryptedEmail,
+          password: hashedPassword,
+          code: otp,
+          expiresAt: new Date(Date.now() + 2 * 60 * 1000),
+          type: "REGISTER",
+          attempts: 0,
+          blocked: false,
+        },
+      });
+    }
 
     const transporter = nodemailer.createTransport({
       service: "gmail",
@@ -88,7 +144,7 @@ export async function registerUser(
       },
     });
     await transporter.sendMail({
-      to: validated.email,
+      to: normalizedEmail,
       from: process.env.EMAIL_FROM,
       subject: "Kode Verifikasi Rulshop",
       html: `<h2>Verifikasi Akun</h2><p>Kode OTP Anda adalah: <b>${otp}</b></p>`,
@@ -117,7 +173,6 @@ export async function loginWithOtpAction(
   password: string,
   otp: string,
 ) {
-  //console.log("[loginWithOtpAction] dipanggil", { email });
   try {
     await signIn("credentials", {
       email,
@@ -146,19 +201,25 @@ export async function resendLoginOtpAction(email: string) {
       return { error: "Email tidak ditemukan." };
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
+    const allUsers = await prisma.user.findMany({
+      select: { id: true, email: true },
     });
+    const user = allUsers.find(
+      (u) => decrypt(u.email).toLowerCase() === normalizedEmail,
+    );
 
     if (!user) {
       return { error: "Akun dengan email tersebut tidak ditemukan." };
     }
 
-    // Cooldown server: OTP dikirim = expiresAt - 2 menit
-    const existing = await prisma.otp.findUnique({
-      where: { email: normalizedEmail },
+    const existingList = await prisma.otp.findMany({
+      where: { type: "LOGIN" },
     });
-    if (existing && existing.type === "LOGIN") {
+    const existing = existingList.find(
+      (item) => decrypt(item.email).toLowerCase() === normalizedEmail,
+    );
+
+    if (existing) {
       const sentAt = existing.expiresAt.getTime() - 2 * 60 * 1000;
       if (Date.now() - sentAt < 30 * 1000) {
         return { error: "Tunggu sebentar sebelum meminta OTP baru." };
@@ -167,25 +228,31 @@ export async function resendLoginOtpAction(email: string) {
 
     const otp = randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 2 * 60 * 1000);
+    const encryptedEmail = encrypt(normalizedEmail);
 
-    await prisma.otp.upsert({
-      where: { email: normalizedEmail },
-      update: {
-        code: otp,
-        type: "LOGIN",
-        expiresAt,
-        attempts: 0,
-        blocked: false,
-      },
-      create: {
-        email: normalizedEmail,
-        code: otp,
-        type: "LOGIN",
-        expiresAt,
-        attempts: 0,
-        blocked: false,
-      },
-    });
+    if (existing) {
+      await prisma.otp.update({
+        where: { id: existing.id },
+        data: {
+          email: encryptedEmail,
+          code: otp,
+          expiresAt,
+          attempts: 0,
+          blocked: false,
+        },
+      });
+    } else {
+      await prisma.otp.create({
+        data: {
+          email: encryptedEmail,
+          code: otp,
+          type: "LOGIN",
+          expiresAt,
+          attempts: 0,
+          blocked: false,
+        },
+      });
+    }
 
     const transporter = nodemailer.createTransport({
       service: "gmail",
@@ -212,6 +279,7 @@ export async function resendLoginOtpAction(email: string) {
     return { error: "Gagal mengirim ulang OTP login." };
   }
 }
+
 export async function verifyOtpAction(email: string, code: string) {
   try {
     const normalizedEmail = email.trim().toLowerCase();
@@ -221,9 +289,8 @@ export async function verifyOtpAction(email: string, code: string) {
       return { error: "Masukkan kode OTP 6 angka yang valid." };
     }
 
-    const otpRecord = await prisma.otp.findFirst({
+    const candidates = await prisma.otp.findMany({
       where: {
-        email: normalizedEmail,
         code: normalizedCode,
         type: "REGISTER",
         blocked: false,
@@ -234,19 +301,27 @@ export async function verifyOtpAction(email: string, code: string) {
       },
     });
 
+    const otpRecord = candidates.find(
+      (item) => decrypt(item.email).toLowerCase() === normalizedEmail,
+    );
+
     if (!otpRecord) {
       return {
         error: "Kode OTP salah atau sudah kedaluwarsa. Gunakan kode terbaru.",
       };
     }
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email: normalizedEmail },
+    const allUsers = await prisma.user.findMany({
+      select: { id: true, email: true, username: true },
     });
+
+    const existingUser = allUsers.find(
+      (u) => decrypt(u.email).toLowerCase() === normalizedEmail,
+    );
 
     if (existingUser) {
       await prisma.user.update({
-        where: { email: normalizedEmail },
+        where: { id: existingUser.id },
         data: {
           emailVerified: new Date(),
         },
@@ -258,9 +333,10 @@ export async function verifyOtpAction(email: string, code: string) {
         };
       }
 
-      const existingUsername = await prisma.user.findUnique({
-        where: { username: otpRecord.username },
-      });
+      const plainUsername = decrypt(otpRecord.username).toLowerCase();
+      const existingUsername = allUsers.find(
+        (u) => decrypt(u.username).toLowerCase() === plainUsername,
+      );
 
       if (existingUsername) {
         return {
@@ -268,10 +344,13 @@ export async function verifyOtpAction(email: string, code: string) {
         };
       }
 
+      const encryptedEmail = encrypt(normalizedEmail);
+
+      // Username dan email tetap terenkripsi di tabel User
       await prisma.user.create({
         data: {
           username: otpRecord.username,
-          email: normalizedEmail,
+          email: encryptedEmail,
           password: otpRecord.password,
           emailVerified: new Date(),
         },
@@ -293,26 +372,40 @@ export async function resendOtpAction(email: string) {
   try {
     if (!email) return { error: "Email tidak ditemukan" };
 
-    const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
+    const normalizedEmail = email.trim().toLowerCase();
+    const newOtp = randomInt(100000, 1000000).toString();
+    const encryptedEmail = encrypt(normalizedEmail);
 
-    await prisma.otp.upsert({
-      where: { email },
-      update: {
-        code: newOtp,
-        type: "REGISTER",
-        expiresAt: new Date(Date.now() + 2 * 60 * 1000),
-        attempts: 0,
-        blocked: false,
-      },
-      create: {
-        email,
-        code: newOtp,
-        type: "REGISTER",
-        expiresAt: new Date(Date.now() + 2 * 60 * 1000),
-        attempts: 0,
-        blocked: false,
-      },
+    const existingList = await prisma.otp.findMany({
+      where: { type: "REGISTER" },
     });
+    const existingOtp = existingList.find(
+      (item) => decrypt(item.email).toLowerCase() === normalizedEmail,
+    );
+
+    if (existingOtp) {
+      await prisma.otp.update({
+        where: { id: existingOtp.id },
+        data: {
+          email: encryptedEmail,
+          code: newOtp,
+          expiresAt: new Date(Date.now() + 2 * 60 * 1000),
+          attempts: 0,
+          blocked: false,
+        },
+      });
+    } else {
+      await prisma.otp.create({
+        data: {
+          email: encryptedEmail,
+          code: newOtp,
+          type: "REGISTER",
+          expiresAt: new Date(Date.now() + 2 * 60 * 1000),
+          attempts: 0,
+          blocked: false,
+        },
+      });
+    }
 
     const transporter = nodemailer.createTransport({
       service: "gmail",
@@ -323,7 +416,7 @@ export async function resendOtpAction(email: string) {
     });
 
     await transporter.sendMail({
-      to: email,
+      to: normalizedEmail,
       from: process.env.EMAIL_FROM,
       subject: "Kode Verifikasi Baru - Rulshop",
       html: `<h2>Verifikasi Akun Rulshop</h2><p>Kode OTP baru Anda: <b>${newOtp}</b></p><p>Kode ini berlaku selama 2 menit.</p>`,

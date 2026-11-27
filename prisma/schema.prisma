@@ -38,6 +38,7 @@ chatRooms2 ChatRoom[] @relation("User2")
 messages   Message[]
 bankAccount BankAccount?
 payouts     Payout[]
+OAuthAuthCode OAuthAuthCode[]
 store       Store?
 }
 
@@ -320,9 +321,33 @@ model Store {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+model OAuthClient {
+  id           String          @id @default(cuid())
+  clientId     String          @unique
+  clientSecret String          // Simpan hasil hash (misalnya SHA-256) di DB
+  name         String
+  redirectUris String[]        // Daftar URL callback yang diizinkan secara persis
+  createdAt    DateTime        @default(now())
+  authCodes    OAuthAuthCode[]
+}
+
+model OAuthAuthCode {
+  id          String      @id @default(cuid())
+  code        String      @unique
+  clientId    String
+  userId      String
+  redirectUri String
+  scope       String      @default("openid profile email")
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime    @default(now())
+
+  client      OAuthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
 enum Role {
   USER
   ADMIN
   SUPER_ADMIN
-  SELLER
 }
