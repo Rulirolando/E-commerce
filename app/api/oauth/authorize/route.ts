@@ -37,9 +37,18 @@ export async function GET(req: NextRequest) {
 
   const session = await auth();
   if (!session?.user?.id) {
-    const loginUrl = new URL("/auth/login", req.nextUrl.origin);
-    loginUrl.searchParams.set("callbackUrl", req.url);
-    return NextResponse.redirect(loginUrl);
+    const publicOrigin = (
+      process.env.NEXTAUTH_URL || "https://rulshop.tech"
+    ).replace(/\/+$/, "");
+
+    const currentUrl = new URL(req.url);
+    const authorizeUrl = new URL(`${publicOrigin}/api/oauth/authorize`);
+    authorizeUrl.search = currentUrl.search;
+
+    const loginUrl = new URL(`${publicOrigin}/auth/login`);
+    loginUrl.searchParams.set("callbackUrl", authorizeUrl.toString());
+
+    return NextResponse.redirect(loginUrl.toString());
   }
 
   const code = randomBytes(32).toString("hex");
