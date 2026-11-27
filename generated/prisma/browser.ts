@@ -122,3 +122,8 @@ export type OAuthClient = Prisma.OAuthClientModel
  * 
  */
 export type OAuthAuthCode = Prisma.OAuthAuthCodeModel
+/**
+ * Model OAuthAccessToken
+ * 
+ */
+export type OAuthAccessToken = Prisma.OAuthAccessTokenModel

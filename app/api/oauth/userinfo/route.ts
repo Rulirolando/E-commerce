@@ -11,15 +11,37 @@ function safeDecrypt(value: string | null | undefined): string {
   }
 }
 
-// Contoh sederhana membaca userId dari token/header (sesuaikan dengan penyimpanan accessToken Anda)
 export async function GET(req: NextRequest) {
-  const userId = req.nextUrl.searchParams.get("user_id")?.trim();
-  if (!userId) {
-    return NextResponse.json({ error: "invalid_request" }, { status: 400 });
+  const authHeader = req.headers.get("authorization") || "";
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
+  const accessToken = match?.[1]?.trim();
+
+  if (!accessToken) {
+    return NextResponse.json(
+      {
+        error: "invalid_token",
+        error_description: "Bearer token tidak ditemukan.",
+      },
+      { status: 401 },
+    );
+  }
+
+  const tokenRecord = await prisma.oAuthAccessToken.findUnique({
+    where: { token: accessToken },
+  });
+
+  if (!tokenRecord || tokenRecord.expiresAt <= new Date()) {
+    return NextResponse.json(
+      {
+        error: "invalid_token",
+        error_description: "Access token tidak valid atau kedaluwarsa.",
+      },
+      { status: 401 },
+    );
   }
 
   const user = await prisma.user.findUnique({
-    where: { id: userId },
+    where: { id: tokenRecord.userId },
     select: {
       id: true,
       email: true,
@@ -37,10 +59,10 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     sub: user.id,
     email: safeDecrypt(user.email),
+    email_verified: true,
     username: safeDecrypt(user.username),
     name: safeDecrypt(user.nama) || safeDecrypt(user.username),
     picture: user.imgProfile || null,
-    // Jangan otomatis menyamakan role ADMIN/SUPER_ADMIN ke website teman tanpa izin eksplisit
     role:
       user.role === "SUPER_ADMIN" || user.role === "ADMIN" ? "USER" : user.role,
   });

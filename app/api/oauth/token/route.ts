@@ -55,12 +55,24 @@ export async function POST(req: NextRequest) {
 
     // Untuk produksi, simpan token di DB/Redis atau tandatangani JWT dengan secret khusus OAuth
     const accessToken = randomBytes(32).toString("hex");
+    const expiresIn = 3600;
+    const expiresAt = new Date(Date.now() + expiresIn * 1000);
+
+    await prisma.oAuthAccessToken.create({
+      data: {
+        token: accessToken,
+        clientId: client.clientId,
+        userId: authCode.userId,
+        scope: authCode.scope,
+        expiresAt,
+      },
+    });
 
     return NextResponse.json({
       access_token: accessToken,
       token_type: "Bearer",
-      expires_in: 3600,
-      user_id: authCode.userId,
+      expires_in: expiresIn,
+      scope: authCode.scope,
     });
   } catch (err) {
     console.error("OAuth Token Error:", err);

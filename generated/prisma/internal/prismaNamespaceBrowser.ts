@@ -71,7 +71,8 @@ export const ModelName = {
   Payout: 'Payout',
   Store: 'Store',
   OAuthClient: 'OAuthClient',
-  OAuthAuthCode: 'OAuthAuthCode'
+  OAuthAuthCode: 'OAuthAuthCode',
+  OAuthAccessToken: 'OAuthAccessToken'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -396,6 +397,19 @@ export const OAuthAuthCodeScalarFieldEnum = {
 } as const
 
 export type OAuthAuthCodeScalarFieldEnum = (typeof OAuthAuthCodeScalarFieldEnum)[keyof typeof OAuthAuthCodeScalarFieldEnum]
+
+
+export const OAuthAccessTokenScalarFieldEnum = {
+  id: 'id',
+  token: 'token',
+  clientId: 'clientId',
+  userId: 'userId',
+  scope: 'scope',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt'
+} as const
+
+export type OAuthAccessTokenScalarFieldEnum = (typeof OAuthAccessTokenScalarFieldEnum)[keyof typeof OAuthAccessTokenScalarFieldEnum]
 
 
 export const SortOrder = {

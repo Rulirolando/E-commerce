@@ -346,6 +346,19 @@ model OAuthAuthCode {
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+model OAuthAccessToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  clientId  String
+  userId    String
+  scope     String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
 enum Role {
   USER
   ADMIN
