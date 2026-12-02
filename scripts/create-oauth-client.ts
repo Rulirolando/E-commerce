@@ -10,7 +10,7 @@ async function main() {
   // 1. Ganti nama & URL callback sesuai aplikasi teman Anda
   const clientName = "Website Teman SSO";
   const redirectUris = [
-    "http://localhost:3001/api/auth/sso/callback",
+    "https://menshop.my.id/sso/callback.php",
     // "https://web-teman.com/api/auth/sso/callback",
   ];
 

@@ -29,6 +29,7 @@ export type OAuthClientMinAggregateOutputType = {
   clientId: string | null
   clientSecret: string | null
   name: string | null
+  ownerId: string | null
   createdAt: Date | null
 }
 
@@ -37,6 +38,7 @@ export type OAuthClientMaxAggregateOutputType = {
   clientId: string | null
   clientSecret: string | null
   name: string | null
+  ownerId: string | null
   createdAt: Date | null
 }
 
@@ -46,6 +48,7 @@ export type OAuthClientCountAggregateOutputType = {
   clientSecret: number
   name: number
   redirectUris: number
+  ownerId: number
   createdAt: number
   _all: number
 }
@@ -56,6 +59,7 @@ export type OAuthClientMinAggregateInputType = {
   clientId?: true
   clientSecret?: true
   name?: true
+  ownerId?: true
   createdAt?: true
 }
 
@@ -64,6 +68,7 @@ export type OAuthClientMaxAggregateInputType = {
   clientId?: true
   clientSecret?: true
   name?: true
+  ownerId?: true
   createdAt?: true
 }
 
@@ -73,6 +78,7 @@ export type OAuthClientCountAggregateInputType = {
   clientSecret?: true
   name?: true
   redirectUris?: true
+  ownerId?: true
   createdAt?: true
   _all?: true
 }
@@ -155,6 +161,7 @@ export type OAuthClientGroupByOutputType = {
   clientSecret: string
   name: string
   redirectUris: string[]
+  ownerId: string | null
   createdAt: Date
   _count: OAuthClientCountAggregateOutputType | null
   _min: OAuthClientMinAggregateOutputType | null
@@ -185,6 +192,7 @@ export type OAuthClientWhereInput = {
   clientSecret?: Prisma.StringFilter<"OAuthClient"> | string
   name?: Prisma.StringFilter<"OAuthClient"> | string
   redirectUris?: Prisma.StringNullableListFilter<"OAuthClient">
+  ownerId?: Prisma.StringNullableFilter<"OAuthClient"> | string | null
   createdAt?: Prisma.DateTimeFilter<"OAuthClient"> | Date | string
   authCodes?: Prisma.OAuthAuthCodeListRelationFilter
 }
@@ -195,6 +203,7 @@ export type OAuthClientOrderByWithRelationInput = {
   clientSecret?: Prisma.SortOrder
   name?: Prisma.SortOrder
   redirectUris?: Prisma.SortOrder
+  ownerId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   authCodes?: Prisma.OAuthAuthCodeOrderByRelationAggregateInput
 }
@@ -208,6 +217,7 @@ export type OAuthClientWhereUniqueInput = Prisma.AtLeast<{
   clientSecret?: Prisma.StringFilter<"OAuthClient"> | string
   name?: Prisma.StringFilter<"OAuthClient"> | string
   redirectUris?: Prisma.StringNullableListFilter<"OAuthClient">
+  ownerId?: Prisma.StringNullableFilter<"OAuthClient"> | string | null
   createdAt?: Prisma.DateTimeFilter<"OAuthClient"> | Date | string
   authCodes?: Prisma.OAuthAuthCodeListRelationFilter
 }, "id" | "clientId">
@@ -218,6 +228,7 @@ export type OAuthClientOrderByWithAggregationInput = {
   clientSecret?: Prisma.SortOrder
   name?: Prisma.SortOrder
   redirectUris?: Prisma.SortOrder
+  ownerId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.OAuthClientCountOrderByAggregateInput
   _max?: Prisma.OAuthClientMaxOrderByAggregateInput
@@ -233,6 +244,7 @@ export type OAuthClientScalarWhereWithAggregatesInput = {
   clientSecret?: Prisma.StringWithAggregatesFilter<"OAuthClient"> | string
   name?: Prisma.StringWithAggregatesFilter<"OAuthClient"> | string
   redirectUris?: Prisma.StringNullableListFilter<"OAuthClient">
+  ownerId?: Prisma.StringNullableWithAggregatesFilter<"OAuthClient"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"OAuthClient"> | Date | string
 }
 
@@ -242,6 +254,7 @@ export type OAuthClientCreateInput = {
   clientSecret: string
   name: string
   redirectUris?: Prisma.OAuthClientCreateredirectUrisInput | string[]
+  ownerId?: string | null
   createdAt?: Date | string
   authCodes?: Prisma.OAuthAuthCodeCreateNestedManyWithoutClientInput
 }
@@ -252,6 +265,7 @@ export type OAuthClientUncheckedCreateInput = {
   clientSecret: string
   name: string
   redirectUris?: Prisma.OAuthClientCreateredirectUrisInput | string[]
+  ownerId?: string | null
   createdAt?: Date | string
   authCodes?: Prisma.OAuthAuthCodeUncheckedCreateNestedManyWithoutClientInput
 }
@@ -262,6 +276,7 @@ export type OAuthClientUpdateInput = {
   clientSecret?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUris?: Prisma.OAuthClientUpdateredirectUrisInput | string[]
+  ownerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   authCodes?: Prisma.OAuthAuthCodeUpdateManyWithoutClientNestedInput
 }
@@ -272,6 +287,7 @@ export type OAuthClientUncheckedUpdateInput = {
   clientSecret?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUris?: Prisma.OAuthClientUpdateredirectUrisInput | string[]
+  ownerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   authCodes?: Prisma.OAuthAuthCodeUncheckedUpdateManyWithoutClientNestedInput
 }
@@ -282,6 +298,7 @@ export type OAuthClientCreateManyInput = {
   clientSecret: string
   name: string
   redirectUris?: Prisma.OAuthClientCreateredirectUrisInput | string[]
+  ownerId?: string | null
   createdAt?: Date | string
 }
 
@@ -291,6 +308,7 @@ export type OAuthClientUpdateManyMutationInput = {
   clientSecret?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUris?: Prisma.OAuthClientUpdateredirectUrisInput | string[]
+  ownerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -300,6 +318,7 @@ export type OAuthClientUncheckedUpdateManyInput = {
   clientSecret?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUris?: Prisma.OAuthClientUpdateredirectUrisInput | string[]
+  ownerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -317,6 +336,7 @@ export type OAuthClientCountOrderByAggregateInput = {
   clientSecret?: Prisma.SortOrder
   name?: Prisma.SortOrder
   redirectUris?: Prisma.SortOrder
+  ownerId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -325,6 +345,7 @@ export type OAuthClientMaxOrderByAggregateInput = {
   clientId?: Prisma.SortOrder
   clientSecret?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  ownerId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -333,6 +354,7 @@ export type OAuthClientMinOrderByAggregateInput = {
   clientId?: Prisma.SortOrder
   clientSecret?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  ownerId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -370,6 +392,7 @@ export type OAuthClientCreateWithoutAuthCodesInput = {
   clientSecret: string
   name: string
   redirectUris?: Prisma.OAuthClientCreateredirectUrisInput | string[]
+  ownerId?: string | null
   createdAt?: Date | string
 }
 
@@ -379,6 +402,7 @@ export type OAuthClientUncheckedCreateWithoutAuthCodesInput = {
   clientSecret: string
   name: string
   redirectUris?: Prisma.OAuthClientCreateredirectUrisInput | string[]
+  ownerId?: string | null
   createdAt?: Date | string
 }
 
@@ -404,6 +428,7 @@ export type OAuthClientUpdateWithoutAuthCodesInput = {
   clientSecret?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUris?: Prisma.OAuthClientUpdateredirectUrisInput | string[]
+  ownerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -413,6 +438,7 @@ export type OAuthClientUncheckedUpdateWithoutAuthCodesInput = {
   clientSecret?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   redirectUris?: Prisma.OAuthClientUpdateredirectUrisInput | string[]
+  ownerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -453,6 +479,7 @@ export type OAuthClientSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   clientSecret?: boolean
   name?: boolean
   redirectUris?: boolean
+  ownerId?: boolean
   createdAt?: boolean
   authCodes?: boolean | Prisma.OAuthClient$authCodesArgs<ExtArgs>
   _count?: boolean | Prisma.OAuthClientCountOutputTypeDefaultArgs<ExtArgs>
@@ -464,6 +491,7 @@ export type OAuthClientSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   clientSecret?: boolean
   name?: boolean
   redirectUris?: boolean
+  ownerId?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["oAuthClient"]>
 
@@ -473,6 +501,7 @@ export type OAuthClientSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   clientSecret?: boolean
   name?: boolean
   redirectUris?: boolean
+  ownerId?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["oAuthClient"]>
 
@@ -482,10 +511,11 @@ export type OAuthClientSelectScalar = {
   clientSecret?: boolean
   name?: boolean
   redirectUris?: boolean
+  ownerId?: boolean
   createdAt?: boolean
 }
 
-export type OAuthClientOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clientId" | "clientSecret" | "name" | "redirectUris" | "createdAt", ExtArgs["result"]["oAuthClient"]>
+export type OAuthClientOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clientId" | "clientSecret" | "name" | "redirectUris" | "ownerId" | "createdAt", ExtArgs["result"]["oAuthClient"]>
 export type OAuthClientInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   authCodes?: boolean | Prisma.OAuthClient$authCodesArgs<ExtArgs>
   _count?: boolean | Prisma.OAuthClientCountOutputTypeDefaultArgs<ExtArgs>
@@ -504,6 +534,7 @@ export type $OAuthClientPayload<ExtArgs extends runtime.Types.Extensions.Interna
     clientSecret: string
     name: string
     redirectUris: string[]
+    ownerId: string | null
     createdAt: Date
   }, ExtArgs["result"]["oAuthClient"]>
   composites: {}
@@ -934,6 +965,7 @@ export interface OAuthClientFieldRefs {
   readonly clientSecret: Prisma.FieldRef<"OAuthClient", 'String'>
   readonly name: Prisma.FieldRef<"OAuthClient", 'String'>
   readonly redirectUris: Prisma.FieldRef<"OAuthClient", 'String[]'>
+  readonly ownerId: Prisma.FieldRef<"OAuthClient", 'String'>
   readonly createdAt: Prisma.FieldRef<"OAuthClient", 'DateTime'>
 }
     

@@ -13,7 +13,15 @@ import crypto, { randomInt } from "crypto";
 const ENCRYPTION_KEY =
   process.env.ENCRYPTION_KEY || "12345678901234567890123456789012";
 
-// Fungsi untuk Enkripsi data sebelum disimpan ke database
+function getBaseUrl() {
+  return (
+    process.env.APP_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXTAUTH_URL ||
+    "http://localhost:3000"
+  ).replace(/\/+$/, "");
+}
+
 function encrypt(text: string) {
   const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv(
@@ -26,7 +34,6 @@ function encrypt(text: string) {
   return iv.toString("hex") + ":" + encrypted.toString("hex");
 }
 
-// Fungsi untuk Dekripsi data dari database
 function decrypt(text: string) {
   try {
     const textParts = text.split(":");
@@ -58,8 +65,15 @@ export async function registerUser(
   try {
     const data = Object.fromEntries(formData.entries());
 
-    const password = typeof data.password === "string" ? data.password : "";
+    const acceptTerms =
+      data.acceptTerms === "true" || data.acceptTerms === "on";
+    if (!acceptTerms) {
+      return {
+        error: "Anda harus menyetujui Terms of Service terlebih dahulu.",
+      };
+    }
 
+    const password = typeof data.password === "string" ? data.password : "";
     const passwordRegex =
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s]).{8,}$/;
 
@@ -75,7 +89,6 @@ export async function registerUser(
     const normalizedUsername = validated.username.trim();
     userEmail = normalizedEmail;
 
-    // Cek email & username yang sudah ada di tabel User (karena terenkripsi, dekripsi saat dicek)
     const allUsers = await prisma.user.findMany({
       select: { id: true, email: true, username: true },
     });
@@ -100,7 +113,6 @@ export async function registerUser(
     const encryptedUsername = encrypt(normalizedUsername);
     const encryptedEmail = encrypt(normalizedEmail);
 
-    // Cari record OTP berdasarkan email yang didekripsi
     const existingOtpList = await prisma.otp.findMany({
       where: { type: "REGISTER" },
     });
@@ -147,7 +159,7 @@ export async function registerUser(
       to: normalizedEmail,
       from: process.env.EMAIL_FROM,
       subject: "Kode Verifikasi Rulshop",
-      html: `<h2>Verifikasi Akun</h2><p>Kode OTP Anda adalah: <b>${otp}</b></p>`,
+      html: `<h2>Verifikasi Akun</h2><p>Kode OTP Anda adalah: <b>${otp}</b></p><p>Kode berlaku selama 2 menit.</p>`,
     });
   } catch (error) {
     if (error instanceof ZodError) {
@@ -230,29 +242,37 @@ export async function resendLoginOtpAction(email: string) {
     const expiresAt = new Date(Date.now() + 2 * 60 * 1000);
     const encryptedEmail = encrypt(normalizedEmail);
 
-    if (existing) {
-      await prisma.otp.update({
-        where: { id: existing.id },
-        data: {
-          email: encryptedEmail,
-          code: otp,
-          expiresAt,
-          attempts: 0,
-          blocked: false,
-        },
-      });
-    } else {
-      await prisma.otp.create({
-        data: {
-          email: encryptedEmail,
-          code: otp,
-          type: "LOGIN",
-          expiresAt,
-          attempts: 0,
-          blocked: false,
-        },
-      });
-    }
+    const otpRecord = existing
+      ? await prisma.otp.update({
+          where: { id: existing.id },
+          data: {
+            email: encryptedEmail,
+            code: otp,
+            expiresAt,
+            attempts: 0,
+            blocked: false,
+          },
+        })
+      : await prisma.otp.create({
+          data: {
+            email: encryptedEmail,
+            code: otp,
+            type: "LOGIN",
+            expiresAt,
+            attempts: 0,
+            blocked: false,
+          },
+        });
+
+    const reportToken = crypto
+      .createHmac("sha256", ENCRYPTION_KEY)
+      .update(`${otpRecord.id}:${otp}:${expiresAt.getTime()}`)
+      .digest("hex");
+
+    const baseUrl = getBaseUrl();
+    const reportUrl = `${baseUrl}/api/auth/report-unauthorized-login?email=${encodeURIComponent(
+      normalizedEmail,
+    )}&otpId=${encodeURIComponent(otpRecord.id)}&exp=${expiresAt.getTime()}&token=${reportToken}`;
 
     const transporter = nodemailer.createTransport({
       service: "gmail",
@@ -267,9 +287,31 @@ export async function resendLoginOtpAction(email: string) {
       from: process.env.EMAIL_FROM,
       subject: "Kode OTP Login Baru - Rulshop",
       html: `
-        <h2>Verifikasi Login Rulshop</h2>
-        <p>Kode OTP login baru Anda: <b>${otp}</b></p>
-        <p>Kode berlaku selama 2 menit dan diblokir setelah 3 kali percobaan salah.</p>
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 10px;">
+          <h2 style="color: #2563eb; margin-top: 0;">Verifikasi Login Rulshop</h2>
+          <p>Kode OTP login baru Anda adalah:</p>
+          <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #111827; background: #eff6ff; padding: 12px; text-align: center; border-radius: 8px;">
+            ${otp}
+          </div>
+          <p style="font-size: 13px; color: #4b5563;">Kode berlaku selama <b>2 menit</b> dan diblokir setelah 3 kali percobaan salah.</p>
+
+          <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;" />
+
+          <p style="font-size: 14px; font-weight: bold; color: #111827; margin-bottom: 6px;">
+            Apakah ini Anda?
+          </p>
+          <p style="font-size: 13px; color: #4b5563; margin-top: 0;">
+            <b>Jika Ya:</b> Masukkan kode OTP di atas pada halaman verifikasi Rulshop untuk melanjutkan login.
+          </p>
+          <p style="font-size: 13px; color: #4b5563;">
+            <b>Jika Bukan Anda:</b> Seseorang mengetahui password akun Anda. Segera blokir percobaan login ini dan amankan akun Anda:
+          </p>
+          <div style="margin-top: 12px;">
+            <a href="${reportUrl}" style="display: inline-block; background: #dc2626; color: #ffffff; text-decoration: none; padding: 10px 16px; border-radius: 6px; font-size: 13px; font-weight: bold;">
+              Bukan Saya — Blokir & Amankan Akun
+            </a>
+          </div>
+        </div>
       `,
     });
 
@@ -346,7 +388,6 @@ export async function verifyOtpAction(email: string, code: string) {
 
       const encryptedEmail = encrypt(normalizedEmail);
 
-      // Username dan email tetap terenkripsi di tabel User
       await prisma.user.create({
         data: {
           username: otpRecord.username,

@@ -378,6 +378,7 @@ export const OAuthClientScalarFieldEnum = {
   clientSecret: 'clientSecret',
   name: 'name',
   redirectUris: 'redirectUris',
+  ownerId: 'ownerId',
   createdAt: 'createdAt'
 } as const
 

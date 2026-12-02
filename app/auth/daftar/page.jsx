@@ -2,15 +2,16 @@
 
 import { useState, useActionState } from "react";
 import { useFormStatus } from "react-dom";
+import Link from "next/link";
 import { registerUser, googleSignIn } from "../../action/register";
 
-function SubmitButton() {
+function SubmitButton({ disabled }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
-      disabled={pending}
-      className="p-2 bg-blue-400 text-white rounded-md hover:bg-blue-500 disabled:bg-gray-300"
+      disabled={pending || disabled}
+      className="p-2 bg-blue-400 text-white rounded-md hover:bg-blue-500 disabled:bg-gray-300 disabled:cursor-not-allowed cursor-pointer font-semibold"
     >
       {pending ? "Memproses..." : "Daftar"}
     </button>
@@ -20,13 +21,14 @@ function SubmitButton() {
 export default function Daftar() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [agreedTos, setAgreedTos] = useState(false);
 
   const [state, formAction] = useActionState(registerUser, null);
 
   return (
-    <div className="w-full h-screen flex justify-center items-center bg-blue-50">
-      <div className="w-72 rounded-lg shadow-lg flex flex-col p-4 bg-white">
-        <div className="flex justify-center">
+    <div className="w-full min-h-screen flex justify-center items-center bg-blue-50 p-4">
+      <div className="w-80 rounded-lg shadow-lg flex flex-col p-5 bg-white">
+        <div className="flex justify-center mb-3">
           <p className="text-blue-400 text-3xl font-bold">Rulshop</p>
         </div>
 
@@ -34,7 +36,7 @@ export default function Daftar() {
         <form action={googleSignIn}>
           <button
             type="submit"
-            className="px-4 py-2 bg-blue-500 text-white rounded w-full text-sm font-semibold"
+            className="px-4 py-2 bg-blue-500 text-white rounded w-full text-sm font-semibold cursor-pointer hover:bg-blue-600"
           >
             Daftar dengan Google
           </button>
@@ -82,14 +84,14 @@ export default function Daftar() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-2 top-2 text-xs text-blue-500"
+              className="absolute right-2 top-2 text-xs text-blue-500 cursor-pointer"
             >
               {showPassword ? "Hide" : "Show"}
             </button>
           </div>
+
           <div className="text-[11px] text-gray-500 -mt-2 space-y-1">
             <p>Password harus memenuhi ketentuan:</p>
-
             <ul className="list-disc pl-5">
               <li>Minimal 8 karakter</li>
               <li>Mengandung minimal 1 huruf kecil (a-z)</li>
@@ -110,23 +112,47 @@ export default function Daftar() {
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-2 top-2 text-xs text-blue-500"
+              className="absolute right-2 top-2 text-xs text-blue-500 cursor-pointer"
             >
               {showConfirmPassword ? "Hide" : "Show"}
             </button>
           </div>
 
-          <SubmitButton />
+          {/* CHECKBOX TERMS OF SERVICE */}
+          <label className="flex items-start gap-2 text-[11px] text-gray-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              name="acceptTerms"
+              value="true"
+              checked={agreedTos}
+              onChange={(e) => setAgreedTos(e.target.checked)}
+              required
+              className="mt-0.5 accent-blue-500 cursor-pointer"
+            />
+            <span>
+              Saya menyetujui{" "}
+              <Link
+                href="/term"
+                target="_blank"
+                className="text-blue-500 font-semibold underline"
+              >
+                Terms of Service
+              </Link>{" "}
+              dan kebijakan penggunaan Rulshop.
+            </span>
+          </label>
+
+          <SubmitButton disabled={!agreedTos} />
         </form>
 
         <p className="text-blue-400 text-sm mt-4 text-center">
           Sudah punya akun?{" "}
-          <a
+          <Link
             href="/auth/login"
             className="text-blue-500 font-semibold underline"
           >
             Masuk
-          </a>
+          </Link>
         </p>
       </div>
     </div>

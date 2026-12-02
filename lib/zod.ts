@@ -18,6 +18,10 @@ export const registerSchema = z
       .max(32, "Password maksimal 32 karakter"),
 
     confirmPassword: z.string(),
+
+    acceptTerms: z.string().refine((val) => val === "true" || val === "on", {
+      message: "Anda harus menyetujui Terms of Service terlebih dahulu.",
+    }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Password tidak sama",

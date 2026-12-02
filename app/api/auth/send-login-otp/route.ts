@@ -12,11 +12,19 @@ const LOCK_DURATION = 2 * 60 * 1000;
 const ENCRYPTION_KEY =
   process.env.ENCRYPTION_KEY || "12345678901234567890123456789012";
 
-// Fallback tracker di memori untuk email yang tidak ditemukan di tabel User
 const unknownEmailAttempts = new Map<
   string,
   { attempts: number; lockedUntil: number | null }
 >();
+
+function getBaseUrl() {
+  return (
+    process.env.APP_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXTAUTH_URL ||
+    "http://localhost:3000"
+  ).replace(/\/+$/, "");
+}
 
 function decrypt(text: string) {
   try {
@@ -42,7 +50,6 @@ export async function POST(req: Request) {
 
     const email =
       typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-
     const password = typeof body.password === "string" ? body.password : "";
 
     if (!email || !password) {
@@ -52,7 +59,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // Cari user (mendukung email plaintext maupun email terenkripsi di database)
     const users = await prisma.user.findMany({
       select: {
         id: true,
@@ -68,7 +74,6 @@ export async function POST(req: Request) {
       (u) => decrypt(u.email).trim().toLowerCase() === email,
     );
 
-    // Jika email tidak ditemukan, tetap batasi 3x percobaan -> tunggu 2 menit
     if (!user || !user.password) {
       const current = unknownEmailAttempts.get(email) || {
         attempts: 0,
@@ -123,7 +128,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // 1. Periksa apakah akun sedang terkunci.
     if (user.loginLockedUntil) {
       const remainingMs = user.loginLockedUntil.getTime() - Date.now();
 
@@ -140,7 +144,6 @@ export async function POST(req: Request) {
         );
       }
 
-      // Masa penguncian telah habis.
       await prisma.user.update({
         where: { id: user.id },
         data: {
@@ -150,7 +153,6 @@ export async function POST(req: Request) {
       });
     }
 
-    // 2. Periksa password.
     const validPassword = await bcrypt.compare(password, user.password);
 
     if (!validPassword) {
@@ -166,7 +168,6 @@ export async function POST(req: Request) {
         },
       });
 
-      // Percobaan ketiga: kunci akun selama 2 menit.
       if (updatedUser.failedLoginAttempts >= MAX_ATTEMPTS) {
         await prisma.user.update({
           where: { id: user.id },
@@ -198,7 +199,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // 3. Password benar: reset penghitung kesalahan.
     unknownEmailAttempts.delete(email);
     await prisma.user.update({
       where: { id: user.id },
@@ -208,7 +208,6 @@ export async function POST(req: Request) {
       },
     });
 
-    // 4. Pastikan email sudah diverifikasi.
     if (!user.emailVerified) {
       return NextResponse.json(
         { error: "Email kamu belum diverifikasi." },
@@ -216,7 +215,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // 5. Buat OTP.
     const otp = randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 2 * 60 * 1000);
 
@@ -227,30 +225,37 @@ export async function POST(req: Request) {
       (item) => decrypt(item.email).trim().toLowerCase() === email,
     );
 
-    if (existingOtp) {
-      await prisma.otp.update({
-        where: { id: existingOtp.id },
-        data: {
-          code: otp,
-          expiresAt,
-          attempts: 0,
-          blocked: false,
-        },
-      });
-    } else {
-      await prisma.otp.create({
-        data: {
-          email: user.email,
-          code: otp,
-          type: "LOGIN",
-          expiresAt,
-          attempts: 0,
-          blocked: false,
-        },
-      });
-    }
+    const otpRecord = existingOtp
+      ? await prisma.otp.update({
+          where: { id: existingOtp.id },
+          data: {
+            code: otp,
+            expiresAt,
+            attempts: 0,
+            blocked: false,
+          },
+        })
+      : await prisma.otp.create({
+          data: {
+            email: user.email,
+            code: otp,
+            type: "LOGIN",
+            expiresAt,
+            attempts: 0,
+            blocked: false,
+          },
+        });
 
-    // 6. Kirim OTP melalui email.
+    const reportToken = crypto
+      .createHmac("sha256", ENCRYPTION_KEY)
+      .update(`${otpRecord.id}:${otp}:${expiresAt.getTime()}`)
+      .digest("hex");
+
+    const baseUrl = getBaseUrl();
+    const reportUrl = `${baseUrl}/api/auth/report-unauthorized-login?email=${encodeURIComponent(
+      email,
+    )}&otpId=${encodeURIComponent(otpRecord.id)}&exp=${expiresAt.getTime()}&token=${reportToken}`;
+
     const transporter = nodemailer.createTransport({
       service: "gmail",
       auth: {
@@ -264,10 +269,31 @@ export async function POST(req: Request) {
       from: process.env.EMAIL_FROM,
       subject: "Kode OTP Login - Rulshop",
       html: `
-        <h2>Verifikasi Login Rulshop</h2>
-        <p>Kode OTP Anda adalah: <b>${otp}</b></p>
-        <p>Kode berlaku selama 2 menit.</p>
-        <p>Jika Anda tidak mencoba login, abaikan email ini.</p>
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 10px;">
+          <h2 style="color: #2563eb; margin-top: 0;">Verifikasi Login Rulshop</h2>
+          <p>Kode OTP Anda adalah:</p>
+          <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #111827; background: #eff6ff; padding: 12px; text-align: center; border-radius: 8px;">
+            ${otp}
+          </div>
+          <p style="font-size: 13px; color: #4b5563;">Kode berlaku selama <b>2 menit</b>.</p>
+
+          <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;" />
+
+          <p style="font-size: 14px; font-weight: bold; color: #111827; margin-bottom: 6px;">
+            Apakah ini Anda?
+          </p>
+          <p style="font-size: 13px; color: #4b5563; margin-top: 0;">
+            <b>Jika Ya:</b> Masukkan kode OTP di atas pada halaman verifikasi Rulshop untuk melanjutkan login.
+          </p>
+          <p style="font-size: 13px; color: #4b5563;">
+            <b>Jika Bukan Anda:</b> Seseorang mengetahui password akun Anda. Segera blokir percobaan login ini dan amankan akun Anda:
+          </p>
+          <div style="margin-top: 12px;">
+            <a href="${reportUrl}" style="display: inline-block; background: #dc2626; color: #ffffff; text-decoration: none; padding: 10px 16px; border-radius: 6px; font-size: 13px; font-weight: bold;">
+              Bukan Saya — Blokir & Amankan Akun
+            </a>
+          </div>
+        </div>
       `,
     });
 

@@ -327,6 +327,7 @@ model OAuthClient {
   clientSecret String          // Simpan hasil hash (misalnya SHA-256) di DB
   name         String
   redirectUris String[]        // Daftar URL callback yang diizinkan secara persis
+  ownerId      String?
   createdAt    DateTime        @default(now())
   authCodes    OAuthAuthCode[]
 }
