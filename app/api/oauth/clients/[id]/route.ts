@@ -46,37 +46,11 @@ function normalizeCallbackUrls(rawInputs: unknown[]): string[] {
   return Array.from(new Set(results));
 }
 
-async function canAccessClient(
+function isClientOwner(
   clientOwnerId: string | null | undefined,
-  clientId: string,
   userId: string,
-  userRole?: string | null,
-  userEmail?: string | null,
-): Promise<boolean> {
-  if (clientOwnerId && clientOwnerId === userId) {
-    return true;
-  }
-
-  const role = String(userRole || "").toUpperCase();
-  const ownerEmail = (process.env.SSO_OWNER_EMAIL || "").trim().toLowerCase();
-  const isOwner =
-    role === "ADMIN" ||
-    role === "SUPER_ADMIN" ||
-    (ownerEmail && userEmail && ownerEmail === userEmail.toLowerCase());
-
-  if (isOwner) {
-    return true;
-  }
-
-  const linkedAuthCode = await prisma.oAuthAuthCode.findFirst({
-    where: {
-      clientId,
-      userId,
-    },
-    select: { id: true },
-  });
-
-  return Boolean(linkedAuthCode);
+): boolean {
+  return Boolean(clientOwnerId && clientOwnerId === userId);
 }
 
 export async function GET(
@@ -111,20 +85,7 @@ export async function GET(
       );
     }
 
-    const dbUser = await prisma.user.findUnique({
-      where: { id: currentUserId },
-      select: { role: true, email: true },
-    });
-
-    const allowed = await canAccessClient(
-      client.ownerId,
-      client.clientId,
-      currentUserId,
-      dbUser?.role,
-      dbUser?.email,
-    );
-
-    if (!allowed) {
+    if (!isClientOwner(client.ownerId, currentUserId)) {
       return NextResponse.json(
         { error: "Anda tidak memiliki akses ke website SSO ini." },
         { status: 403 },
@@ -162,20 +123,7 @@ export async function PATCH(
       );
     }
 
-    const dbUser = await prisma.user.findUnique({
-      where: { id: currentUserId },
-      select: { role: true, email: true },
-    });
-
-    const allowed = await canAccessClient(
-      existing.ownerId,
-      existing.clientId,
-      currentUserId,
-      dbUser?.role,
-      dbUser?.email,
-    );
-
-    if (!allowed) {
+    if (!isClientOwner(existing.ownerId, currentUserId)) {
       return NextResponse.json(
         { error: "Anda tidak memiliki akses ke website SSO ini." },
         { status: 403 },
@@ -280,20 +228,7 @@ export async function DELETE(
       );
     }
 
-    const dbUser = await prisma.user.findUnique({
-      where: { id: currentUserId },
-      select: { role: true, email: true },
-    });
-
-    const allowed = await canAccessClient(
-      existing.ownerId,
-      existing.clientId,
-      currentUserId,
-      dbUser?.role,
-      dbUser?.email,
-    );
-
-    if (!allowed) {
+    if (!isClientOwner(existing.ownerId, currentUserId)) {
       return NextResponse.json(
         { error: "Anda tidak memiliki akses untuk menghapus website SSO ini." },
         { status: 403 },

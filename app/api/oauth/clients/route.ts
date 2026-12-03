@@ -7,24 +7,6 @@ function sha256(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function isRulshopOwner(sessionUser: {
-  email?: string | null;
-  role?: string | null;
-}): boolean {
-  const role = String(sessionUser?.role || "").toUpperCase();
-  if (role === "ADMIN" || role === "SUPER_ADMIN") {
-    return true;
-  }
-
-  const ownerEmail = (process.env.SSO_OWNER_EMAIL || "").trim().toLowerCase();
-  const currentEmail = (sessionUser?.email || "").trim().toLowerCase();
-  if (ownerEmail && currentEmail && ownerEmail === currentEmail) {
-    return true;
-  }
-
-  return false;
-}
-
 function buildSsoCallbackUrl(rawInput: string): string {
   const trimmed = rawInput.trim();
   if (!trimmed) {
@@ -69,31 +51,6 @@ export async function GET() {
     const session = await auth();
     const currentUserId = session?.user?.id ? String(session.user.id) : null;
 
-    let ownerView = false;
-    let userAuthClientIds = new Set<string>();
-
-    if (currentUserId) {
-      const [dbUser, userAuthCodes] = await Promise.all([
-        prisma.user.findUnique({
-          where: { id: currentUserId },
-          select: { id: true, email: true, role: true },
-        }),
-        prisma.oAuthAuthCode.findMany({
-          where: { userId: currentUserId },
-          select: { clientId: true },
-        }),
-      ]);
-
-      ownerView = isRulshopOwner({
-        email: dbUser?.email || session?.user?.email,
-        role:
-          dbUser?.role ||
-          (session?.user as { role?: string } | undefined)?.role,
-      });
-
-      userAuthClientIds = new Set(userAuthCodes.map((a) => a.clientId));
-    }
-
     const rawClients = await prisma.oAuthClient.findMany({
       orderBy: { createdAt: "desc" },
       select: {
@@ -108,10 +65,7 @@ export async function GET() {
 
     const clients = rawClients.map((client) => {
       const canManage = Boolean(
-        currentUserId &&
-        (ownerView ||
-          (client.ownerId && client.ownerId === currentUserId) ||
-          userAuthClientIds.has(client.clientId)),
+        currentUserId && client.ownerId && client.ownerId === currentUserId,
       );
 
       return {
@@ -128,7 +82,7 @@ export async function GET() {
     return NextResponse.json(
       {
         clients,
-        isOwnerView: ownerView,
+        isOwnerView: false,
         authenticated: Boolean(currentUserId),
       },
       { status: 200 },
