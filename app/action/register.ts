@@ -22,6 +22,15 @@ function getBaseUrl() {
   ).replace(/\/+$/, "");
 }
 
+function sanitizeInternalCallbackUrl(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) {
+    return "";
+  }
+  return trimmed;
+}
+
 function encrypt(text: string) {
   const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv(
@@ -62,8 +71,11 @@ export async function registerUser(
   formData: FormData,
 ): Promise<RegisterState | undefined> {
   let userEmail = "";
+  let safeCallbackUrl = "";
+
   try {
     const data = Object.fromEntries(formData.entries());
+    safeCallbackUrl = sanitizeInternalCallbackUrl(data.callbackUrl);
 
     const acceptTerms =
       data.acceptTerms === "true" || data.acceptTerms === "on";
@@ -173,11 +185,17 @@ export async function registerUser(
     return { error: "Terjadi kesalahan saat mendaftar" };
   }
 
-  redirect(`/auth/verify?email=${encodeURIComponent(userEmail)}`);
+  const verifyUrl = safeCallbackUrl
+    ? `/auth/verify?email=${encodeURIComponent(userEmail)}&callbackUrl=${encodeURIComponent(safeCallbackUrl)}`
+    : `/auth/verify?email=${encodeURIComponent(userEmail)}`;
+
+  redirect(verifyUrl);
 }
 
-export async function googleSignIn() {
-  await signIn("google", { redirectTo: "/" });
+export async function googleSignIn(formData?: FormData) {
+  const safeCallbackUrl =
+    sanitizeInternalCallbackUrl(formData?.get("callbackUrl")) || "/";
+  await signIn("google", { redirectTo: safeCallbackUrl });
 }
 
 export async function loginWithOtpAction(

@@ -12,12 +12,62 @@ import {
 const OTP_DURATION = 120;
 const RESEND_COOLDOWN = 30;
 
+function getSafeCallbackUrl(raw, fallback = "/") {
+  if (!raw || typeof window === "undefined") return fallback;
+
+  const trimmed = String(raw).trim();
+  if (!trimmed) return fallback;
+
+  try {
+    if (/^https?:\/\//i.test(trimmed)) {
+      const parsedFull = new URL(trimmed);
+      if (parsedFull.origin === window.location.origin) {
+        return (
+          `${parsedFull.pathname}${parsedFull.search}${parsedFull.hash}` ||
+          fallback
+        );
+      }
+      return fallback;
+    }
+
+    if (trimmed.startsWith("/")) {
+      if (trimmed.startsWith("//")) return fallback;
+      const parsedRel = new URL(trimmed, window.location.origin);
+      if (parsedRel.origin === window.location.origin) {
+        return (
+          `${parsedRel.pathname}${parsedRel.search}${parsedRel.hash}` ||
+          fallback
+        );
+      }
+    }
+  } catch {
+    // Abaikan jika format URL tidak valid
+  }
+
+  return fallback;
+}
+
+function resolveCallbackUrl(rawCallbackUrl) {
+  const fromQuery = getSafeCallbackUrl(rawCallbackUrl, "");
+  if (fromQuery) return fromQuery;
+
+  if (typeof window !== "undefined") {
+    const saved = sessionStorage.getItem("sso_callback_url") || "";
+    const fromStorage = getSafeCallbackUrl(saved, "");
+    if (fromStorage) return fromStorage;
+  }
+
+  return "/";
+}
+
 function VerifyContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const email = (searchParams.get("email") || "").trim().toLowerCase();
   const purpose = searchParams.get("purpose") || "register";
+  const rawCallbackUrl = searchParams.get("callbackUrl") || "";
+  const targetAfterLogin = resolveCallbackUrl(rawCallbackUrl);
 
   const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
@@ -90,10 +140,15 @@ function VerifyContent() {
           }
 
           sessionStorage.removeItem("temp_pass");
+          sessionStorage.removeItem("sso_callback_url");
           setSuccess(true);
-          setMessage("Login berhasil! Mengalihkan ke halaman utama...");
-          router.replace("/");
-          router.refresh();
+          setMessage("Login berhasil! Mengalihkan...");
+
+          const finalUrl = new URL(
+            targetAfterLogin,
+            window.location.origin,
+          ).toString();
+          window.location.replace(finalUrl);
           return;
         }
 
@@ -113,7 +168,12 @@ function VerifyContent() {
         setMessage(
           "Registrasi dan verifikasi berhasil! Silakan login dengan akun kamu.",
         );
-        router.replace("/auth/login?verified=1");
+
+        const loginAfterVerify =
+          targetAfterLogin && targetAfterLogin !== "/"
+            ? `/auth/login?verified=1&callbackUrl=${encodeURIComponent(targetAfterLogin)}`
+            : "/auth/login?verified=1";
+        router.replace(loginAfterVerify);
       } catch (error) {
         console.error("Verify OTP error:", error);
         setMessage(`Error: ${error?.message || error}`);
@@ -153,6 +213,11 @@ function VerifyContent() {
     });
   }
 
+  const backToLoginUrl =
+    targetAfterLogin && targetAfterLogin !== "/"
+      ? `/auth/login?callbackUrl=${encodeURIComponent(targetAfterLogin)}`
+      : "/auth/login";
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-blue-50 p-4">
       <div className="flex w-full max-w-sm flex-col gap-4 rounded-xl bg-white p-6 shadow-lg">
@@ -164,7 +229,7 @@ function VerifyContent() {
           {purpose === "login" && (
             <button
               type="button"
-              onClick={() => router.replace("/auth/login")}
+              onClick={() => router.replace(backToLoginUrl)}
               className="text-sm font-semibold text-blue-600 underline cursor-pointer"
             >
               Kembali ke halaman login

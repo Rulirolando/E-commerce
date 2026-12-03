@@ -5,7 +5,23 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { timingSafeEqual } from "crypto";
-import { decrypt } from "./../lib/encryption";
+import { encrypt, decrypt } from "./../lib/encryption";
+
+function isEncryptedValue(value: string | null | undefined): boolean {
+  if (!value) return false;
+  return /^[0-9a-f]+:[0-9a-f]+$/i.test(value.trim());
+}
+
+function safeEncrypt(value: string | null | undefined): string {
+  const plain = (value || "").trim();
+  if (!plain) return "";
+  if (isEncryptedValue(plain)) return plain;
+  try {
+    return encrypt(plain);
+  } catch {
+    return plain;
+  }
+}
 
 function safeDecrypt(value: string | null | undefined): string {
   if (!value) return "";
@@ -47,15 +63,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       clientSecret: process.env.AUTH_GOOGLE_SECRET,
       allowDangerousEmailAccountLinking: true,
       profile(profile) {
-        const emailPrefix = profile.email
-          ? profile.email.split("@")[0]
-          : "google";
+        const plainEmail = (profile.email || "").trim().toLowerCase();
+        const emailPrefix = plainEmail ? plainEmail.split("@")[0] : "google";
+        const plainName = (profile.name || emailPrefix).trim();
 
         return {
           id: profile.sub,
           username: emailPrefix,
-          nama: profile.name || emailPrefix,
-          email: profile.email,
+          nama: plainName,
+          email: plainEmail,
           imgProfile: profile.picture,
           emailVerified: new Date(),
         };
@@ -150,6 +166,51 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn: "/auth/login",
     error: "/auth/login",
   },
+  events: {
+    async createUser({ user }) {
+      if (!user?.id) return;
+
+      const dbUser = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { id: true, email: true, username: true, nama: true },
+      });
+      if (!dbUser) return;
+
+      const plainEmail = safeDecrypt(dbUser.email || user.email)
+        .trim()
+        .toLowerCase();
+      const fallbackPrefix = plainEmail ? plainEmail.split("@")[0] : "google";
+      const plainUsername =
+        safeDecrypt(dbUser.username || user.name).trim() || fallbackPrefix;
+      const plainNama =
+        safeDecrypt(dbUser.nama || user.name).trim() || plainUsername;
+
+      const dataToUpdate: {
+        email?: string;
+        username?: string;
+        nama?: string;
+      } = {};
+
+      if (plainEmail && !isEncryptedValue(dbUser.email)) {
+        dataToUpdate.email = safeEncrypt(plainEmail);
+      }
+
+      if (plainUsername && !isEncryptedValue(dbUser.username)) {
+        dataToUpdate.username = safeEncrypt(plainUsername);
+      }
+
+      if (plainNama && !isEncryptedValue(dbUser.nama)) {
+        dataToUpdate.nama = safeEncrypt(plainNama);
+      }
+
+      if (Object.keys(dataToUpdate).length > 0) {
+        await prisma.user.update({
+          where: { id: dbUser.id },
+          data: dataToUpdate,
+        });
+      }
+    },
+  },
   callbacks: {
     async jwt({ token, user, trigger, session }) {
       if (user) {
@@ -200,6 +261,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
+        session.user.email =
+          (token.email as string) || session.user.email || "";
         session.user.name = token.name as string;
         session.user.image = token.picture as string;
         session.user.role = token.role as "USER" | "ADMIN" | "SUPER_ADMIN";
@@ -209,6 +272,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
 
       return session;
+    },
+    async redirect({ url, baseUrl }) {
+      if (url.startsWith("/") && !url.startsWith("//")) {
+        return `${baseUrl}${url}`;
+      }
+      try {
+        const parsed = new URL(url);
+        if (parsed.origin === baseUrl) {
+          return url;
+        }
+      } catch {
+        // Abaikan jika URL tidak valid
+      }
+      return baseUrl;
     },
     async signIn({ user }) {
       if (!user) return false;

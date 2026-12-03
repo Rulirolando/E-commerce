@@ -1,9 +1,53 @@
 "use client";
 
-import { useState, useActionState } from "react";
+import {
+  useState,
+  useActionState,
+  useEffect,
+  useSyncExternalStore,
+  Suspense,
+} from "react";
 import { useFormStatus } from "react-dom";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { registerUser, googleSignIn } from "../../action/register";
+
+function parseSafePath(raw) {
+  if (!raw) return "";
+  const trimmed = String(raw).trim();
+  if (!trimmed) return "";
+
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      typeof window !== "undefined" &&
+      parsed.origin === window.location.origin
+    ) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}` || "/";
+    }
+  } catch {
+    // Abaikan jika bukan URL valid
+  }
+
+  return "";
+}
+
+function subscribeStorage(callback) {
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+}
+
+function getStorageCallbackSnapshot() {
+  return parseSafePath(sessionStorage.getItem("sso_callback_url") || "");
+}
+
+function getServerCallbackSnapshot() {
+  return "";
+}
 
 function SubmitButton({ disabled }) {
   const { pending } = useFormStatus();
@@ -18,12 +62,35 @@ function SubmitButton({ disabled }) {
   );
 }
 
-export default function Daftar() {
+function DaftarContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedTos, setAgreedTos] = useState(false);
+  const searchParams = useSearchParams();
+
+  const rawCallbackUrl = searchParams.get("callbackUrl") || "";
+  const fromQuery = parseSafePath(rawCallbackUrl);
+
+  const storedCallbackUrl = useSyncExternalStore(
+    subscribeStorage,
+    getStorageCallbackSnapshot,
+    getServerCallbackSnapshot,
+  );
+
+  useEffect(() => {
+    if (fromQuery && fromQuery !== "/") {
+      sessionStorage.setItem("sso_callback_url", fromQuery);
+    }
+  }, [fromQuery]);
+
+  const activeCallbackUrl =
+    fromQuery && fromQuery !== "/" ? fromQuery : storedCallbackUrl;
 
   const [state, formAction] = useActionState(registerUser, null);
+
+  const loginHref = activeCallbackUrl
+    ? `/auth/login?callbackUrl=${encodeURIComponent(activeCallbackUrl)}`
+    : "/auth/login";
 
   return (
     <div className="w-full min-h-screen flex justify-center items-center bg-blue-50 p-4">
@@ -34,6 +101,9 @@ export default function Daftar() {
 
         {/* GOOGLE REGISTER */}
         <form action={googleSignIn}>
+          {activeCallbackUrl && (
+            <input type="hidden" name="callbackUrl" value={activeCallbackUrl} />
+          )}
           <button
             type="submit"
             className="px-4 py-2 bg-blue-500 text-white rounded w-full text-sm font-semibold cursor-pointer hover:bg-blue-600"
@@ -55,6 +125,10 @@ export default function Daftar() {
 
         {/* REGISTER FORM */}
         <form action={formAction} className="flex flex-col gap-3 mt-4">
+          {activeCallbackUrl && (
+            <input type="hidden" name="callbackUrl" value={activeCallbackUrl} />
+          )}
+
           <input
             name="username"
             type="text"
@@ -148,7 +222,7 @@ export default function Daftar() {
         <p className="text-blue-400 text-sm mt-4 text-center">
           Sudah punya akun?{" "}
           <Link
-            href="/auth/login"
+            href={loginHref}
             className="text-blue-500 font-semibold underline"
           >
             Masuk
@@ -156,5 +230,19 @@ export default function Daftar() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function Daftar() {
+  return (
+    <Suspense
+      fallback={
+        <div className="w-full min-h-screen flex justify-center items-center bg-blue-50">
+          <p className="text-blue-500 font-medium">Memuat halaman daftar...</p>
+        </div>
+      }
+    >
+      <DaftarContent />
+    </Suspense>
   );
 }

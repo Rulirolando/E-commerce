@@ -1,21 +1,75 @@
 "use client";
 
 import { signIn } from "next-auth/react";
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 const LOCK_STORAGE_PREFIX = "rulshop_login_lock_";
 
-export default function LoginPage() {
+function parseSafePath(raw) {
+  if (!raw) return "";
+  const trimmed = String(raw).trim();
+  if (!trimmed) return "";
+
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      typeof window !== "undefined" &&
+      parsed.origin === window.location.origin
+    ) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}` || "/";
+    }
+  } catch {
+    // Abaikan jika bukan URL valid
+  }
+
+  return "";
+}
+
+function LoginFormContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [emailInput, setEmailInput] = useState("");
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [lockSeconds, setLockSeconds] = useState(0);
 
-  // Cek sisa waktu lock saat email berubah atau halaman dimuat
+  // Selalu mulai dengan nilai netral yang sama antara SSR dan render pertama klien
+  const [activeCallbackUrl, setActiveCallbackUrl] = useState("/");
+  const [daftarHref, setDaftarHref] = useState("/auth/daftar");
+
+  const rawCallbackUrl = searchParams.get("callbackUrl") || "";
+
+  useEffect(() => {
+    const fromQuery = parseSafePath(rawCallbackUrl);
+    if (fromQuery && fromQuery !== "/") {
+      sessionStorage.setItem("sso_callback_url", fromQuery);
+      setActiveCallbackUrl(fromQuery);
+      setDaftarHref(
+        `/auth/daftar?callbackUrl=${encodeURIComponent(fromQuery)}`,
+      );
+      return;
+    }
+
+    const saved = parseSafePath(
+      sessionStorage.getItem("sso_callback_url") || "",
+    );
+    if (saved && saved !== "/") {
+      setActiveCallbackUrl(saved);
+      setDaftarHref(`/auth/daftar?callbackUrl=${encodeURIComponent(saved)}`);
+      return;
+    }
+
+    setActiveCallbackUrl("/");
+    setDaftarHref("/auth/daftar");
+  }, [rawCallbackUrl]);
+
   useEffect(() => {
     const key = `${LOCK_STORAGE_PREFIX}${(emailInput || "default").trim().toLowerCase()}`;
     const savedUntil = Number(sessionStorage.getItem(key) || "0");
@@ -55,10 +109,18 @@ export default function LoginPage() {
       .toLowerCase();
     const password = String(formData.get("password") || "");
 
+    const currentCallback =
+      parseSafePath(rawCallbackUrl) ||
+      parseSafePath(sessionStorage.getItem("sso_callback_url") || "") ||
+      activeCallbackUrl ||
+      "/";
+
     sessionStorage.setItem("temp_pass", password);
+    if (currentCallback && currentCallback !== "/") {
+      sessionStorage.setItem("sso_callback_url", currentCallback);
+    }
 
     try {
-      // 1. Minta OTP ke server
       const res = await fetch("/api/auth/send-login-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -80,9 +142,16 @@ export default function LoginPage() {
       } else {
         const key = `${LOCK_STORAGE_PREFIX}${email || "default"}`;
         sessionStorage.removeItem(key);
-        router.push(
-          `/auth/verify?email=${encodeURIComponent(email)}&purpose=login`,
-        );
+
+        const verifyParams = new URLSearchParams({
+          email,
+          purpose: "login",
+        });
+        if (currentCallback && currentCallback !== "/") {
+          verifyParams.set("callbackUrl", currentCallback);
+        }
+
+        router.push(`/auth/verify?${verifyParams.toString()}`);
       }
     } catch {
       setError("Terjadi kesalahan sistem");
@@ -92,7 +161,16 @@ export default function LoginPage() {
   };
 
   const handleGoogleLogin = async () => {
-    await signIn("google", { callbackUrl: "/" });
+    const currentCallback =
+      parseSafePath(rawCallbackUrl) ||
+      parseSafePath(sessionStorage.getItem("sso_callback_url") || "") ||
+      activeCallbackUrl ||
+      "/";
+
+    if (currentCallback && currentCallback !== "/") {
+      sessionStorage.setItem("sso_callback_url", currentCallback);
+    }
+    await signIn("google", { callbackUrl: currentCallback });
   };
 
   const formatCountdown = (secs) => {
@@ -188,14 +266,28 @@ export default function LoginPage() {
 
         <p className="text-blue-400 text-sm mt-4 text-center">
           Belum punya akun?{" "}
-          <a
-            href="/auth/daftar"
+          <Link
+            href={daftarHref}
             className="text-blue-500 font-semibold underline"
           >
             Daftar
-          </a>
+          </Link>
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="w-full h-screen flex justify-center items-center bg-blue-50">
+          <p className="text-blue-500 font-medium">Memuat halaman login...</p>
+        </div>
+      }
+    >
+      <LoginFormContent />
+    </Suspense>
   );
 }
