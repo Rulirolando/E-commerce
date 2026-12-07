@@ -33,21 +33,20 @@ function getEncryptionKey(): Buffer {
   const key = Buffer.from(value, "utf8");
 
   if (key.length !== 32) {
-    throw new Error("ENCRYPTION_KEY harus tepat 32 karakter");
+    throw new Error("ENCRYPTION_KEY harus tepat 32 byte");
   }
 
   return key;
 }
 
-const ENCRYPTION_KEY = getEncryptionKey();
-
 function decrypt(text: string) {
   try {
+    const key = getEncryptionKey();
     const textParts = text.split(":");
     const iv = Buffer.from(textParts.shift()!, "hex");
     const encryptedText = Buffer.from(textParts.join(":"), "hex");
 
-    const decipher = crypto.createDecipheriv("aes-256-cbc", ENCRYPTION_KEY, iv);
+    const decipher = crypto.createDecipheriv("aes-256-cbc", key, iv);
 
     let decrypted = decipher.update(encryptedText);
     decrypted = Buffer.concat([decrypted, decipher.final()]);
@@ -73,8 +72,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: email },
+    // Jika kolom `email` di DB terenkripsi AES-256-CBC, `findUnique({ where: { email } })`
+    // tidak akan menemukan baris yang terenkripsi. Gunakan pencocokan hasil decrypt
+    // atau tambahkan kolom blind-index/hash jika ingin query langsung.
+    const users = await prisma.user.findMany({
       select: {
         id: true,
         email: true,
@@ -84,6 +85,10 @@ export async function POST(req: Request) {
         loginLockedUntil: true,
       },
     });
+
+    const user = users.find(
+      (u) => decrypt(u.email).trim().toLowerCase() === email,
+    );
 
     if (!user || !user.password) {
       const current = unknownEmailAttempts.get(email) || {
@@ -257,8 +262,9 @@ export async function POST(req: Request) {
           },
         });
 
+    const encryptionKey = getEncryptionKey();
     const reportToken = crypto
-      .createHmac("sha256", ENCRYPTION_KEY)
+      .createHmac("sha256", encryptionKey)
       .update(`${otpRecord.id}:${otp}:${expiresAt.getTime()}`)
       .digest("hex");
 
