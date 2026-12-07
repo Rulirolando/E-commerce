@@ -20,7 +20,7 @@ export default function RootLayout({
         <Script
           src="https://app.sandbox.midtrans.com/snap/snap.js"
           data-client-key={process.env.MIDTRANS_CLIENT_KEY}
-          strategy="beforeInteractive"
+          strategy="afterInteractive"
         />
       </head>
 

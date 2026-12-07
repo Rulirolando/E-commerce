@@ -20,10 +20,13 @@ app.prepare().then(() => {
 
   // Inisialisasi Socket.IO
   const io = new Server(httpServer, {
+    transports: ["websocket"],
     connectionStateRecovery: {},
     adapter: createAdapter(pubClient, subClient),
     cors: {
-      origin: "https://rulshop.tech",
+      origin: ["https://rulshop.tech", "http://localhost:3000"],
+      methods: ["GET", "POST"],
+      credentials: true,
     },
   });
 

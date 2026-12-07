@@ -1,11 +1,35 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 
 export const runtime = "nodejs";
 
 const MAX_ATTEMPTS = 3;
-const LOCK_DURATION = 2 * 60 * 1000;
+const LOCK_DURATION_MS = 2 * 60 * 1000;
+
+const ENCRYPTION_KEY =
+  process.env.ENCRYPTION_KEY || "12345678901234567890123456789012";
+
+function decrypt(text: string) {
+  try {
+    const textParts = text.split(":");
+    const ivHex = textParts.shift();
+    if (!ivHex || textParts.length === 0) return text;
+    const iv = Buffer.from(ivHex, "hex");
+    const encryptedText = Buffer.from(textParts.join(":"), "hex");
+    const decipher = crypto.createDecipheriv(
+      "aes-256-cbc",
+      Buffer.from(ENCRYPTION_KEY),
+      iv,
+    );
+    let decrypted = decipher.update(encryptedText);
+    decrypted = Buffer.concat([decrypted, decipher.final()]);
+    return decrypted.toString();
+  } catch {
+    return text;
+  }
+}
 
 export async function POST(req: Request) {
   try {
@@ -13,7 +37,6 @@ export async function POST(req: Request) {
 
     const email =
       typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-
     const password = typeof body.password === "string" ? body.password : "";
 
     if (!email || !password) {
@@ -23,9 +46,20 @@ export async function POST(req: Request) {
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
+    const users = await prisma.user.findMany({
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        password: true,
+        failedLoginAttempts: true,
+        loginLockedUntil: true,
+      },
     });
+
+    const user = users.find(
+      (u) => decrypt(u.email).trim().toLowerCase() === email,
+    );
 
     if (!user || !user.password) {
       return NextResponse.json(
@@ -78,11 +112,13 @@ export async function POST(req: Request) {
       });
 
       if (updatedUser.failedLoginAttempts >= MAX_ATTEMPTS) {
+        const remainingSeconds = Math.ceil(LOCK_DURATION_MS / 1000);
+
         await prisma.user.update({
           where: { id: user.id },
           data: {
             failedLoginAttempts: MAX_ATTEMPTS,
-            loginLockedUntil: new Date(Date.now() + LOCK_DURATION),
+            loginLockedUntil: new Date(Date.now() + LOCK_DURATION_MS),
           },
         });
 
@@ -90,7 +126,7 @@ export async function POST(req: Request) {
           {
             message: "Password salah 3 kali. Akun dikunci selama 2 menit.",
             locked: true,
-            remainingSeconds: 120,
+            remainingSeconds,
           },
           { status: 429 },
         );
@@ -122,7 +158,7 @@ export async function POST(req: Request) {
         user: {
           id: user.id,
           username: user.username,
-          email: user.email,
+          email,
         },
       },
       { status: 200 },

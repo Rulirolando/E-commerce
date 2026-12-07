@@ -1,16 +1,19 @@
 "use client";
 
-import {
-  useState,
-  useActionState,
-  useEffect,
-  useSyncExternalStore,
-  Suspense,
-} from "react";
+import { useState, useActionState, useEffect, Suspense } from "react";
 import { useFormStatus } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { registerUser, googleSignIn } from "../../action/register";
+
+function generateClientCsrfToken() {
+  if (typeof window === "undefined" || !window.crypto?.getRandomValues) {
+    return "";
+  }
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function parseSafePath(raw) {
   if (!raw) return "";
@@ -36,19 +39,6 @@ function parseSafePath(raw) {
   return "";
 }
 
-function subscribeStorage(callback) {
-  window.addEventListener("storage", callback);
-  return () => window.removeEventListener("storage", callback);
-}
-
-function getStorageCallbackSnapshot() {
-  return parseSafePath(sessionStorage.getItem("sso_callback_url") || "");
-}
-
-function getServerCallbackSnapshot() {
-  return "";
-}
-
 function SubmitButton({ disabled }) {
   const { pending } = useFormStatus();
   return (
@@ -66,20 +56,31 @@ function DaftarContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreedTos, setAgreedTos] = useState(false);
+  const [csrfToken] = useState(() => generateClientCsrfToken());
   const searchParams = useSearchParams();
 
   const rawCallbackUrl = searchParams.get("callbackUrl") || "";
   const fromQuery = parseSafePath(rawCallbackUrl);
 
-  const storedCallbackUrl = useSyncExternalStore(
-    subscribeStorage,
-    getStorageCallbackSnapshot,
-    getServerCallbackSnapshot,
-  );
+  const [storedCallbackUrl] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      const saved = parseSafePath(
+        sessionStorage.getItem("sso_callback_url") || "",
+      );
+      return saved && saved !== "/" ? saved : "";
+    } catch {
+      return "";
+    }
+  });
 
   useEffect(() => {
     if (fromQuery && fromQuery !== "/") {
-      sessionStorage.setItem("sso_callback_url", fromQuery);
+      try {
+        sessionStorage.setItem("sso_callback_url", fromQuery);
+      } catch {
+        // Abaikan error akses storage
+      }
     }
   }, [fromQuery]);
 
@@ -128,6 +129,7 @@ function DaftarContent() {
           {activeCallbackUrl && (
             <input type="hidden" name="callbackUrl" value={activeCallbackUrl} />
           )}
+          <input type="hidden" name="csrfToken" value={csrfToken} />
 
           <input
             name="username"

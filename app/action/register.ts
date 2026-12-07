@@ -77,6 +77,15 @@ export async function registerUser(
     const data = Object.fromEntries(formData.entries());
     safeCallbackUrl = sanitizeInternalCallbackUrl(data.callbackUrl);
 
+    const csrfToken =
+      typeof data.csrfToken === "string" ? data.csrfToken.trim() : "";
+    if (!/^[a-f0-9]{32}$/i.test(csrfToken)) {
+      return {
+        error:
+          "Token keamanan form tidak valid. Muat ulang halaman lalu coba lagi.",
+      };
+    }
+
     const acceptTerms =
       data.acceptTerms === "true" || data.acceptTerms === "on";
     if (!acceptTerms) {
