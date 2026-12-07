@@ -4,10 +4,10 @@ import Image from "next/image";
 import Navbar from "../components/navbar";
 import { useSession } from "next-auth/react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { userouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 export default function KeranjangPage() {
-  const router = userouter();
+  const router = useRouter();
   const [selectProduk, setSelectProduk] = useState([]);
   const { data: session, status } = useSession();
   const currentUser = session;
