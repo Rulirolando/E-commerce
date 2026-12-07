@@ -1,18 +1,31 @@
 "use client";
 import Image from "next/image";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 export default function ShowProduk({ produkSelected }) {
-  // console.log("produkSelected:", produkSelected);
   const router = useRouter();
   const { data: session } = useSession();
   const currentUser = session;
+
   const [selectedImage, setSelectedImage] = useState("");
-  const [mounted, setMounted] = useState(false);
+  const [lastProductId, setLastProductId] = useState(produkSelected?.id);
 
   const targetProductId = produkSelected?.id;
+
+  // Reset gambar yang dipilih manual jika produk yang dipilih berganti
+  if (targetProductId !== lastProductId) {
+    setLastProductId(targetProductId);
+    setSelectedImage("");
+  }
+
+  const defaultImage =
+    produkSelected?.variations?.length > 0
+      ? produkSelected.variations[0]?.images?.[0]?.img || ""
+      : "";
+
+  const activeImage = selectedImage || defaultImage;
 
   function capitalizeFirst(text) {
     if (!text) return "";
@@ -32,33 +45,10 @@ export default function ShowProduk({ produkSelected }) {
     }
   }
 
-  useEffect(() => {
-    try {
-      if (produkSelected && produkSelected.variations?.length > 0) {
-        setSelectedImage(produkSelected.variations[0]?.images?.[0]?.img || "");
-      }
-    } catch {
-      setSelectedImage("");
-    } finally {
-      setMounted(true);
-    }
-  }, [produkSelected]);
-
-  if (!mounted) {
-    return (
-      <div className="p-6 dark:bg-slate-900 h-screen transition-colors">
-        <h1 className="text-2xl font-bold mb-4 dark:text-white">
-          🛒 Detail Produk
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400">Memuat...</p>
-      </div>
-    );
-  }
-
   const idImg =
-    produkSelected && selectedImage
+    produkSelected && activeImage
       ? produkSelected.variations?.find((p) =>
-          p.images?.[0]?.img?.includes(selectedImage),
+          p.images?.[0]?.img?.includes(activeImage),
         )
       : null;
 
@@ -74,11 +64,7 @@ export default function ShowProduk({ produkSelected }) {
         <>
           <div className="relative aspect-4/3 w-full">
             <Image
-              src={
-                selectedImage ||
-                produkSelected.variations?.[0]?.images?.[0]?.img ||
-                ""
-              }
+              src={activeImage}
               alt={produkSelected.nama || "Produk"}
               fill
               loading="eager"
@@ -89,22 +75,25 @@ export default function ShowProduk({ produkSelected }) {
 
           {/* Gambar kecil variasi */}
           <div className="flex justify-start gap-2 mt-2">
-            {produkSelected.variations?.map((p, index) => (
-              <Image
-                key={p.id || index}
-                src={p.images?.[0]?.img || ""}
-                alt={produkSelected.nama || "Variasi"}
-                width={50}
-                height={50}
-                loading="eager"
-                onClick={() => setSelectedImage(p.images?.[0]?.img)}
-                className={`object-contain rounded-2xl cursor-pointer w-16 h-16 border-2 ${
-                  selectedImage === p.images?.[0]?.img
-                    ? "border-blue-500"
-                    : "border-transparent dark:border-slate-700"
-                }`}
-              />
-            ))}
+            {produkSelected.variations?.map((p, index) => {
+              const varImg = p.images?.[0]?.img || "";
+              return (
+                <Image
+                  key={p.id || index}
+                  src={varImg}
+                  alt={produkSelected.nama || "Variasi"}
+                  width={50}
+                  height={50}
+                  loading="eager"
+                  onClick={() => setSelectedImage(varImg)}
+                  className={`object-contain rounded-2xl cursor-pointer w-16 h-16 border-2 ${
+                    activeImage === varImg
+                      ? "border-blue-500"
+                      : "border-transparent dark:border-slate-700"
+                  }`}
+                />
+              );
+            })}
           </div>
 
           {/* Ukuran */}

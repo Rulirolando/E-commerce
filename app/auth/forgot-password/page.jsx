@@ -22,10 +22,11 @@ export default function ForgotPassword() {
 
   const router = useRouter();
 
+  const activeRemainingTime = expiresAt ? remainingTime : 0;
+
   // Timer dihitung berdasarkan waktu kedaluwarsa dari server.
   useEffect(() => {
     if (!expiresAt) {
-      setRemainingTime(0);
       return;
     }
 
@@ -38,11 +39,13 @@ export default function ForgotPassword() {
       setRemainingTime(seconds);
     };
 
-    updateTimer();
-
+    const initialTimeout = setTimeout(updateTimer, 0);
     const interval = setInterval(updateTimer, 250);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initialTimeout);
+      clearInterval(interval);
+    };
   }, [expiresAt]);
 
   const formatTime = (seconds) => {
@@ -77,7 +80,17 @@ export default function ForgotPassword() {
         return;
       }
 
+      const initialSeconds = result.expiresAt
+        ? Math.max(
+            0,
+            Math.ceil(
+              (new Date(result.expiresAt).getTime() - Date.now()) / 1000,
+            ),
+          )
+        : 0;
+
       setEmail(normalizedEmail);
+      setRemainingTime(initialSeconds);
       setExpiresAt(result.expiresAt);
       setOtp("");
       setStep(2);
@@ -95,7 +108,7 @@ export default function ForgotPassword() {
     e.preventDefault();
     setMessage("");
 
-    if (remainingTime <= 0) {
+    if (activeRemainingTime <= 0) {
       showError("OTP sudah kedaluwarsa. Silakan kirim ulang OTP.");
       return;
     }
@@ -122,6 +135,7 @@ export default function ForgotPassword() {
 
       if (result?.error) {
         if (result.blocked || result.expired) {
+          setRemainingTime(0);
           setExpiresAt(new Date().toISOString());
           setOtp("");
         }
@@ -131,6 +145,7 @@ export default function ForgotPassword() {
       }
 
       if (result?.success) {
+        setRemainingTime(0);
         setExpiresAt(null);
         showSuccess(
           "Password berhasil diubah! Mengalihkan ke halaman login...",
@@ -161,8 +176,18 @@ export default function ForgotPassword() {
         return;
       }
 
+      const initialSeconds = result.expiresAt
+        ? Math.max(
+            0,
+            Math.ceil(
+              (new Date(result.expiresAt).getTime() - Date.now()) / 1000,
+            ),
+          )
+        : 0;
+
       setOtp("");
       setNewPassword("");
+      setRemainingTime(initialSeconds);
       setExpiresAt(result.expiresAt);
       showSuccess("OTP baru berhasil dikirim. Gunakan kode terbaru.");
     } catch (error) {
@@ -224,23 +249,23 @@ export default function ForgotPassword() {
               }
               placeholder="Kode OTP (6 digit)"
               required
-              disabled={loading || remainingTime <= 0}
+              disabled={loading || activeRemainingTime <= 0}
               className="rounded-lg border-2 border-blue-100 p-3 outline-none focus:border-blue-400 disabled:bg-gray-100"
             />
 
             <div className="rounded-lg bg-blue-50 p-3">
               <p className="text-xs text-gray-500">
-                {remainingTime > 0
+                {activeRemainingTime > 0
                   ? "OTP berlaku selama:"
                   : "Waktu OTP telah habis"}
               </p>
 
               <p
                 className={`mt-1 font-mono text-2xl font-bold ${
-                  remainingTime <= 20 ? "text-red-600" : "text-blue-600"
+                  activeRemainingTime <= 20 ? "text-red-600" : "text-blue-600"
                 }`}
               >
-                {formatTime(remainingTime)}
+                {formatTime(activeRemainingTime)}
               </p>
             </div>
 
@@ -253,7 +278,7 @@ export default function ForgotPassword() {
                 autoComplete="new-password"
                 minLength={8}
                 required
-                disabled={loading || remainingTime <= 0}
+                disabled={loading || activeRemainingTime <= 0}
                 className="w-full rounded-md border-2 border-blue-400 p-3 pr-16 text-sm disabled:bg-gray-100"
               />
 
@@ -281,7 +306,7 @@ export default function ForgotPassword() {
               </ul>
             </div>
 
-            {remainingTime > 0 ? (
+            {activeRemainingTime > 0 ? (
               <button
                 type="submit"
                 disabled={loading}

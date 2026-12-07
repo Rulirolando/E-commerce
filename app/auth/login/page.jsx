@@ -31,6 +31,16 @@ function parseSafePath(raw) {
   return "";
 }
 
+function getRemainingLockSeconds(email) {
+  if (typeof window === "undefined") return 0;
+  const key = `${LOCK_STORAGE_PREFIX}${(email || "default").trim().toLowerCase()}`;
+  const savedUntil = Number(sessionStorage.getItem(key) || "0");
+  if (savedUntil > Date.now()) {
+    return Math.ceil((savedUntil - Date.now()) / 1000);
+  }
+  return 0;
+}
+
 function LoginFormContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -39,47 +49,46 @@ function LoginFormContent() {
   const searchParams = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [lockSeconds, setLockSeconds] = useState(0);
-
-  // Selalu mulai dengan nilai netral yang sama antara SSR dan render pertama klien
-  const [activeCallbackUrl, setActiveCallbackUrl] = useState("/");
-  const [daftarHref, setDaftarHref] = useState("/auth/daftar");
+  const [savedCallbackUrl, setSavedCallbackUrl] = useState("");
 
   const rawCallbackUrl = searchParams.get("callbackUrl") || "";
+  const fromQuery = parseSafePath(rawCallbackUrl);
 
+  const activeCallbackUrl =
+    fromQuery && fromQuery !== "/"
+      ? fromQuery
+      : savedCallbackUrl && savedCallbackUrl !== "/"
+        ? savedCallbackUrl
+        : "/";
+
+  const daftarHref =
+    activeCallbackUrl && activeCallbackUrl !== "/"
+      ? `/auth/daftar?callbackUrl=${encodeURIComponent(activeCallbackUrl)}`
+      : "/auth/daftar";
+
+  // Sinkronisasi callbackUrl ke sessionStorage (external system)
   useEffect(() => {
-    const fromQuery = parseSafePath(rawCallbackUrl);
     if (fromQuery && fromQuery !== "/") {
       sessionStorage.setItem("sso_callback_url", fromQuery);
-      setActiveCallbackUrl(fromQuery);
-      setDaftarHref(
-        `/auth/daftar?callbackUrl=${encodeURIComponent(fromQuery)}`,
-      );
       return;
     }
 
-    const saved = parseSafePath(
+    const fromStorage = parseSafePath(
       sessionStorage.getItem("sso_callback_url") || "",
     );
-    if (saved && saved !== "/") {
-      setActiveCallbackUrl(saved);
-      setDaftarHref(`/auth/daftar?callbackUrl=${encodeURIComponent(saved)}`);
-      return;
+    if (
+      fromStorage &&
+      fromStorage !== "/" &&
+      fromStorage !== savedCallbackUrl
+    ) {
+      const timer = setTimeout(() => {
+        setSavedCallbackUrl(fromStorage);
+      }, 0);
+      return () => clearTimeout(timer);
     }
+  }, [fromQuery, savedCallbackUrl]);
 
-    setActiveCallbackUrl("/");
-    setDaftarHref("/auth/daftar");
-  }, [rawCallbackUrl]);
-
-  useEffect(() => {
-    const key = `${LOCK_STORAGE_PREFIX}${(emailInput || "default").trim().toLowerCase()}`;
-    const savedUntil = Number(sessionStorage.getItem(key) || "0");
-    if (savedUntil > Date.now()) {
-      setLockSeconds(Math.ceil((savedUntil - Date.now()) / 1000));
-    } else {
-      setLockSeconds(0);
-    }
-  }, [emailInput]);
-
+  // Countdown lockSeconds berjalan di dalam callback interval
   useEffect(() => {
     if (lockSeconds <= 0) return;
 
@@ -95,6 +104,12 @@ function LoginFormContent() {
 
     return () => clearInterval(timer);
   }, [lockSeconds]);
+
+  const handleEmailChange = (e) => {
+    const nextEmail = e.target.value;
+    setEmailInput(nextEmail);
+    setLockSeconds(getRemainingLockSeconds(nextEmail));
+  };
 
   const handleCredentialsLogin = async (e) => {
     e.preventDefault();
@@ -210,7 +225,7 @@ function LoginFormContent() {
             type="email"
             required
             value={emailInput}
-            onChange={(e) => setEmailInput(e.target.value)}
+            onChange={handleEmailChange}
             placeholder="Email"
             className="p-2 border-2 border-blue-400 rounded-md text-sm"
           />
