@@ -79,7 +79,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-      window.location.href = "/accessadmin";
+      router.replace("/accessadmin");
     } catch {
       setError("Terjadi kesalahan saat verifikasi OTP.");
       setLoading(false);

@@ -9,8 +9,10 @@ import ChatSeller from "../../../lib/ui/ChatSeller";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { IoMdShare } from "react-icons/io";
 import { FaStore } from "react-icons/fa";
+import { useRouter } from "next/navigation";
 
 export default function ProdukDetail({ id }) {
+  const router = useRouter();
   const { data: session } = useSession();
   const [produkChose, setProdukChose] = useState(null);
   const currentUser = session;
@@ -149,7 +151,8 @@ export default function ProdukDetail({ id }) {
           onSuccess: async () => {
             await updateStokManual();
             alert("Pembayaran Berhasil!");
-            window.location.href = `/profile/${currentUser.user.id}`;
+
+            router.replace(`/profile/${currentUser.user.id}`);
           },
           onPending: () => alert("Harap selesaikan pembayaran."),
           onError: () => alert("Pembayaran gagal."),

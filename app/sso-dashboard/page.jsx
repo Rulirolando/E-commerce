@@ -69,12 +69,12 @@ export default function SsoDashboardPage() {
   // Secret mentah sekali tampil
   const [latestSecret, setLatestSecret] = useState(null);
 
-  const loadClients = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg("");
+  const fetchClientsData = useCallback(async (isCancelled = () => false) => {
     try {
       const res = await fetch("/api/oauth/clients", { cache: "no-store" });
       const data = await res.json();
+      if (isCancelled()) return;
+
       if (!res.ok) {
         setErrorMsg(data.error || "Gagal memuat data website SSO.");
         setClients([]);
@@ -84,15 +84,29 @@ export default function SsoDashboardPage() {
       setIsOwnerView(Boolean(data.isOwnerView));
       setAuthenticated(Boolean(data.authenticated));
     } catch {
-      setErrorMsg("Tidak dapat terhubung ke server.");
+      if (!isCancelled()) {
+        setErrorMsg("Tidak dapat terhubung ke server.");
+      }
     } finally {
-      setLoading(false);
+      if (!isCancelled()) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    loadClients();
-  }, [loadClients]);
+    let cancelled = false;
+
+    async function initLoad() {
+      await fetchClientsData(() => cancelled);
+    }
+
+    void initLoad();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchClientsData]);
 
   const filteredClients = clients.filter((item) => {
     const q = search.trim().toLowerCase();

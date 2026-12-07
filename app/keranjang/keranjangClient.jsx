@@ -4,8 +4,10 @@ import Image from "next/image";
 import Navbar from "../components/navbar";
 import { useSession } from "next-auth/react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { userouter } from "next/navigation";
 
 export default function KeranjangPage() {
+  const router = userouter();
   const [selectProduk, setSelectProduk] = useState([]);
   const { data: session, status } = useSession();
   const currentUser = session;
@@ -53,11 +55,13 @@ export default function KeranjangPage() {
         window.snap.pay(data.token, {
           onSuccess: function () {
             alert("Pembayaran Berhasil!");
-            window.location.href = `/profile/${currentUser.user.id}`;
+
+            router.push(`/profile/${currentUser.user.id}`);
           },
           onPending: function () {
             alert("Harap selesaikan pembayaran.");
-            window.location.href = `/profile/${currentUser.user.id}`;
+
+            router.push(`/profile/${currentUser.user.id}`);
           },
           onError: function () {
             alert("Pembayaran Gagal!");

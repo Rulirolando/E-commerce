@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 export default function SuperAdminLoginPage() {
   const [step, setStep] = useState<"credentials" | "otp">("credentials");
+  const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -74,7 +76,7 @@ export default function SuperAdminLoginPage() {
         return;
       }
 
-      window.location.href = "/accesssuperadmin";
+      router.replace("/accesssuperadmin");
     } catch {
       setError("Terjadi kesalahan saat login.");
     } finally {

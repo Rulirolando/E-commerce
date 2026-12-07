@@ -41,50 +41,68 @@ function ChatContent() {
   }, [userId]);
 
   useEffect(() => {
-    if (status === "authenticated" && userId) {
-      fetchHistory();
-      if (!roomId) {
-        setShowUserList(true);
-      } else {
-        setShowUserList(false);
+    if (status !== "authenticated" || !userId) return;
+
+    let cancelled = false;
+
+    async function initChatList() {
+      try {
+        const res = await fetch(`/api/chat?userId=${userId}`);
+        if (!res.ok) throw new Error("Gagal mengambil histori chat");
+        const data = await res.json();
+        if (!cancelled) {
+          if (Array.isArray(data)) {
+            setChatHistory(data);
+          }
+          setShowUserList(!roomId);
+        }
+      } catch (err) {
+        console.error(err);
       }
     }
-  }, [status, userId, roomId, fetchHistory]);
+
+    void initChatList();
+    return () => {
+      cancelled = true;
+    };
+  }, [status, userId, roomId]);
 
   useEffect(() => {
     if (!userId) return;
 
     socket.emit("join-personal-room", userId);
 
-    socket.on("update-chat-list", (data) => {
+    const handleUpdateChatList = (data) => {
       setChatHistory((prev) => {
         const existingIndex = prev.findIndex((c) => c.roomId === data.roomId);
-        let updatedList = [...prev];
-
-        if (existingIndex !== -1) {
-          updatedList[existingIndex] = {
-            ...updatedList[existingIndex],
-            lastMessage: data.lastMessage,
-            updatedAt: data.updatedAt,
-          };
-        } else {
-          fetchHistory();
+        if (existingIndex === -1) {
+          void fetchHistory();
           return prev;
         }
+
+        const updatedList = [...prev];
+        updatedList[existingIndex] = {
+          ...updatedList[existingIndex],
+          lastMessage: data.lastMessage,
+          updatedAt: data.updatedAt,
+        };
 
         return updatedList.sort(
           (a, b) =>
             new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
         );
       });
-    });
+    };
 
-    return () => socket.off("update-chat-list");
+    socket.on("update-chat-list", handleUpdateChatList);
+
+    return () => socket.off("update-chat-list", handleUpdateChatList);
   }, [userId, fetchHistory]);
 
   useEffect(() => {
     if (!userId || !roomId) return;
 
+    let cancelled = false;
     socket.emit("join-room", roomId);
 
     const loadMessages = async () => {
@@ -92,27 +110,34 @@ function ChatContent() {
         const res = await fetch(`/api/messages?roomId=${roomId}`);
         if (res.ok) {
           const data = await res.json();
-          setMessages(Array.isArray(data) ? data : []);
-          isInitialLoad.current = true;
+          if (!cancelled) {
+            setMessages(Array.isArray(data) ? data : []);
+            isInitialLoad.current = true;
+          }
         }
       } catch (err) {
         console.error("Gagal memuat pesan:", err);
       }
     };
 
-    loadMessages();
+    void loadMessages();
+    return () => {
+      cancelled = true;
+    };
   }, [roomId, userId]);
 
   useEffect(() => {
-    socket.on("newMessage", (msg, serverOffset) => {
+    const handleNewMessage = (msg, serverOffset) => {
       if (msg.roomId === roomId) {
         setMessages((prev) => [...prev, msg]);
         if (serverOffset && socket.auth) {
           socket.auth.serverOffset = serverOffset;
         }
       }
-    });
-    return () => socket.off("newMessage");
+    };
+
+    socket.on("newMessage", handleNewMessage);
+    return () => socket.off("newMessage", handleNewMessage);
   }, [roomId]);
 
   useEffect(() => {
@@ -241,8 +266,9 @@ function ChatContent() {
           <div className="w-full font-bold flex items-center gap-3 bg-blue-500 dark:bg-blue-950 p-4 border-blue-100 border-b shrink-0">
             <button
               onClick={() => {
+                setShowUserList(true);
                 router.push("/chat");
-                fetchHistory();
+                void fetchHistory();
               }}
               className={`p-2 rounded-full transition-colors ${
                 showUserList
@@ -271,10 +297,10 @@ function ChatContent() {
                       key={chat.roomId}
                       onClick={() => {
                         isInitialLoad.current = true;
+                        setShowUserList(false);
                         router.push(
                           `/chat?roomId=${encodeURIComponent(chat.roomId)}`,
                         );
-                        setShowUserList(false);
                       }}
                       className="flex items-center p-4 m-2 border-blue-100 rounded-2xl hover:bg-blue-100 hover:dark:bg-blue-900 cursor-pointer transition"
                     >
@@ -303,9 +329,9 @@ function ChatContent() {
               </div>
             ) : (
               <div className="flex flex-col w-full">
-                {messages.map((msg) => (
+                {messages.map((msg, idx) => (
                   <div
-                    key={msg.id || Math.random()}
+                    key={msg.id ?? `msg-${idx}`}
                     className={`flex mb-4 w-full ${
                       msg.senderId === userId ? "justify-end" : "justify-start"
                     }`}

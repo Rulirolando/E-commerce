@@ -7,8 +7,33 @@ type User = {
   username: string | null;
   email: string;
   role: "USER" | "ADMIN" | "SUPER_ADMIN";
-  adminCode?: string | null; // <-- Tambahkan properti ini
+  adminCode?: string | null;
 };
+
+async function requestUsers(): Promise<User[]> {
+  const response = await fetch("/api/super-admin", {
+    method: "GET",
+    cache: "no-store",
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Gagal mengambil data pengguna.");
+  }
+
+  const userList = Array.isArray(data)
+    ? data
+    : Array.isArray(data.users)
+      ? data.users
+      : null;
+
+  if (!userList) {
+    throw new Error("Format data pengguna dari API tidak sesuai.");
+  }
+
+  return userList;
+}
 
 export default function UserRoleManager() {
   const [users, setUsers] = useState<User[]>([]);
@@ -23,27 +48,7 @@ export default function UserRoleManager() {
     setError("");
 
     try {
-      const response = await fetch("/api/super-admin", {
-        method: "GET",
-        cache: "no-store",
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Gagal mengambil data pengguna.");
-      }
-
-      const userList = Array.isArray(data)
-        ? data
-        : Array.isArray(data.users)
-          ? data.users
-          : null;
-
-      if (!userList) {
-        throw new Error("Format data pengguna dari API tidak sesuai.");
-      }
-
+      const userList = await requestUsers();
       setUsers(userList);
     } catch (err) {
       setError(
@@ -57,8 +62,38 @@ export default function UserRoleManager() {
   }, []);
 
   useEffect(() => {
-    void loadUsers();
-  }, [loadUsers]);
+    let cancelled = false;
+
+    async function init() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const userList = await requestUsers();
+        if (!cancelled) {
+          setUsers(userList);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Terjadi kesalahan saat mengambil data pengguna.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void init();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredUsers = useMemo(() => {
     const keyword = search.trim().toLowerCase();

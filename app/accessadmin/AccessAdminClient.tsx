@@ -136,38 +136,67 @@ export default function AccessAdminClient() {
   const [busyProduct, setBusyProduct] = useState<number | null>(null);
   const [busyBank, setBusyBank] = useState<number | null>(null);
 
-  const loadDashboard = useCallback(async () => {
+  const fetchDashboardData = useCallback(async () => {
+    const response = await fetch("/api/admin", {
+      method: "GET",
+      cache: "no-store",
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      router.replace("/accessadmin/login");
+      return null;
+    }
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || "Gagal mengambil data admin.");
+    }
+
+    return result as DashboardData;
+  }, [router]);
+
+  const refreshDashboard = useCallback(async () => {
     try {
-      setLoading(true);
       setError("");
-
-      const response = await fetch("/api/admin", {
-        method: "GET",
-        cache: "no-store",
-      });
-
-      if (response.status === 401 || response.status === 403) {
-        router.replace("/accessadmin/login");
-        return;
+      const result = await fetchDashboardData();
+      if (result) {
+        setData(result);
       }
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || "Gagal mengambil data admin.");
-      }
-
-      setData(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [fetchDashboardData]);
 
   useEffect(() => {
-    void loadDashboard();
-  }, [loadDashboard]);
+    let cancelled = false;
+
+    fetchDashboardData()
+      .then((result) => {
+        if (!cancelled) {
+          if (result) {
+            setData(result);
+          }
+          setError("");
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchDashboardData]);
 
   async function verifyBank(bankAccountId: number) {
     if (
@@ -191,7 +220,7 @@ export default function AccessAdminClient() {
       if (!response.ok) throw new Error(result.message || "Gagal verifikasi.");
 
       window.alert(result.message);
-      await loadDashboard();
+      await refreshDashboard();
     } catch (err) {
       window.alert(err instanceof Error ? err.message : "Gagal verifikasi.");
     } finally {
@@ -243,7 +272,7 @@ export default function AccessAdminClient() {
       if (!response.ok) throw new Error(result.message || "Moderasi gagal.");
 
       window.alert(result.message);
-      await loadDashboard();
+      await refreshDashboard();
     } catch (err) {
       window.alert(err instanceof Error ? err.message : "Moderasi gagal.");
     } finally {
@@ -252,7 +281,12 @@ export default function AccessAdminClient() {
   }
 
   function exportOrders() {
-    window.location.href = "/api/admin?export=orders";
+    const link = document.createElement("a");
+    link.href = "/api/admin?export=orders";
+    link.setAttribute("download", "orders.csv");
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   }
 
   const products = (data?.products ?? []).filter((product) => {
@@ -274,7 +308,7 @@ export default function AccessAdminClient() {
     return matchesSearch && matchesStatus;
   });
 
-  if (loading || !data) {
+  if (loading) {
     return (
       <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center text-slate-700">
         <div className="flex flex-col items-center gap-3">
@@ -311,7 +345,10 @@ export default function AccessAdminClient() {
           <p className="text-red-600 font-bold text-lg">Terjadi Kesalahan</p>
           <p className="text-slate-600 mt-2 text-sm">{error}</p>
           <button
-            onClick={() => void loadDashboard()}
+            onClick={() => {
+              setLoading(true);
+              void refreshDashboard();
+            }}
             className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-semibold hover:bg-blue-700 cursor-pointer"
           >
             Coba Lagi
@@ -319,6 +356,10 @@ export default function AccessAdminClient() {
         </div>
       </main>
     );
+  }
+
+  if (!data) {
+    return null;
   }
 
   const { stats } = data;
@@ -363,7 +404,10 @@ export default function AccessAdminClient() {
           ))}
 
           <button
-            onClick={() => void loadDashboard()}
+            onClick={() => {
+              setLoading(true);
+              void refreshDashboard();
+            }}
             className="ml-auto rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-100 cursor-pointer"
           >
             Muat Ulang

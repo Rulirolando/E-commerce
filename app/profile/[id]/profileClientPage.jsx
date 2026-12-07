@@ -25,6 +25,22 @@ import { id } from "date-fns/locale";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
+function ButtonPesanan({ target, label, isActive, onSelect }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(target)}
+      className={`cursor-pointer border p-1 px-2 rounded-lg bg-blue-950 text-gray-200 transition-all duration-200 ${
+        isActive
+          ? "bg-blue-600 dark:bg-blue-500 text-white border-blue-400 shadow-md"
+          : "bg-blue-100 dark:bg-slate-800 text-blue-900 dark:text-slate-300 border-gray-300 dark:border-slate-700 hover:bg-blue-300 dark:hover:bg-slate-700"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
 export default function ProfilePage({ userId, currentUser }) {
   const [user, setUser] = useState(null);
   const [loadingUser, setLoadingUser] = useState(true);
@@ -192,14 +208,52 @@ export default function ProfilePage({ userId, currentUser }) {
   }, [fetchAddresses, userId]);
 
   useEffect(() => {
-    if (!userId) {
-      setUser(null);
-      setLoadingUser(false);
-      return;
-    }
-    const fetchUser = async () => {
+    if (!userId) return;
+    let cancelled = false;
+
+    async function loadAddresses() {
       try {
-        setLoadingUser(true);
+        const response = await fetch(`/api/profile/address/${userId}`, {
+          method: "GET",
+        });
+        const data = await response.json();
+
+        if (!cancelled) {
+          if (response.ok) {
+            setAddressList(data);
+          } else {
+            console.error("Gagal mengambil data:", data.message);
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Error fetching address list:", error);
+        }
+      }
+    }
+
+    void loadAddresses();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadUser() {
+      if (!userId) {
+        if (!cancelled) {
+          setUser(null);
+          setLoadingUser(false);
+        }
+        return;
+      }
+
+      try {
+        if (!cancelled) {
+          setLoadingUser(true);
+        }
         const res = await fetch(`/api/profile/${userId}`, {
           method: "GET",
           headers: { "Content-Type": "application/json" },
@@ -211,28 +265,52 @@ export default function ProfilePage({ userId, currentUser }) {
         }
 
         const data = await res.json();
-        setUser(data);
-        setUsername(data.username);
+        if (!cancelled) {
+          setUser(data);
+          setUsername(data.username);
+        }
       } catch (error) {
-        console.error("FETCH USER ERROR:", error);
+        if (!cancelled) {
+          console.error("FETCH USER ERROR:", error);
+        }
       } finally {
-        setLoadingUser(false);
+        if (!cancelled) {
+          setLoadingUser(false);
+        }
       }
+    }
+
+    void loadUser();
+    return () => {
+      cancelled = true;
     };
-    fetchUser();
   }, [userId]);
 
   useEffect(() => {
-    try {
-      async function fetchProdukBeli() {
+    if (!userId) return;
+    let cancelled = false;
+
+    async function loadProdukBeli() {
+      try {
         const allProduk = await fetch(`/api/order/${userId}`);
+        if (!allProduk.ok) {
+          throw new Error("Gagal mengambil data pesanan");
+        }
         const allProdukData = await allProduk.json();
-        setProdukBeli(allProdukData);
+        if (!cancelled) {
+          setProdukBeli(Array.isArray(allProdukData) ? allProdukData : []);
+        }
+      } catch {
+        if (!cancelled) {
+          setProdukBeli([]);
+        }
       }
-      fetchProdukBeli();
-    } catch {
-      setProdukBeli([]);
     }
+
+    void loadProdukBeli();
+    return () => {
+      cancelled = true;
+    };
   }, [userId]);
 
   // Menu samping profil (Pencairan Dana sudah dihapus dari sini)
@@ -275,19 +353,6 @@ export default function ProfilePage({ userId, currentUser }) {
       await signOut({ callbackUrl: "/", redirect: true });
     }
   };
-
-  const ButtonPesanan = ({ target, label }) => (
-    <button
-      onClick={() => setActivePesananMenu(target)}
-      className={`cursor-pointer border p-1 px-2 rounded-lg bg-blue-950 text-gray-200 transition-all duration-200 ${
-        activePesananMenu === target
-          ? "bg-blue-600 dark:bg-blue-500 text-white border-blue-400 shadow-md"
-          : "bg-blue-100 dark:bg-slate-800 text-blue-900 dark:text-slate-300 border-gray-300 dark:border-slate-700 hover:bg-blue-300 dark:hover:bg-slate-700"
-      }`}
-    >
-      {label}
-    </button>
-  );
 
   const filteredProduk = (condisi) => {
     return (
@@ -528,7 +593,7 @@ export default function ProfilePage({ userId, currentUser }) {
                   Pesanan saya
                 </h1>
                 <div className="flex gap-3 mt-7">
-                  <ButtonPesanan target="semuapesanan" label="Semua" />
+                  {/*  <ButtonPesanan target="semuapesanan" label="Semua" />
                   <ButtonPesanan
                     target="belumdibayarpesanan"
                     label="Belum dibayar"
@@ -539,7 +604,43 @@ export default function ProfilePage({ userId, currentUser }) {
                   />
                   <ButtonPesanan target="dikemaspesanan" label="Dikemas" />
                   <ButtonPesanan target="dikirimpesanan" label="Dikirim" />
-                  <ButtonPesanan target="selesaipesanan" label="Selesai" />
+                  <ButtonPesanan target="selesaipesanan" label="Selesai" /> */}
+                  <ButtonPesanan
+                    target="semuapesanan"
+                    label="Semua"
+                    isActive={activePesananMenu === "semuapesanan"}
+                    onSelect={setActivePesananMenu}
+                  />
+                  <ButtonPesanan
+                    target="belumdibayarpesanan"
+                    label="Belum dibayar"
+                    isActive={activePesananMenu === "belumdibayarpesanan"}
+                    onSelect={setActivePesananMenu}
+                  />
+                  <ButtonPesanan
+                    target="dibayarpesanan"
+                    label="Sudah dibayar"
+                    isActive={activePesananMenu === "dibayarpesanan"}
+                    onSelect={setActivePesananMenu}
+                  />
+                  <ButtonPesanan
+                    target="dikemaspesanan"
+                    label="Dikemas"
+                    isActive={activePesananMenu === "dikemaspesanan"}
+                    onSelect={setActivePesananMenu}
+                  />
+                  <ButtonPesanan
+                    target="dikirimpesanan"
+                    label="Dikirim"
+                    isActive={activePesananMenu === "dikirimpesanan"}
+                    onSelect={setActivePesananMenu}
+                  />
+                  <ButtonPesanan
+                    target="selesaipesanan"
+                    label="Selesai"
+                    isActive={activePesananMenu === "selesaipesanan"}
+                    onSelect={setActivePesananMenu}
+                  />
                 </div>
               </div>
             </div>
