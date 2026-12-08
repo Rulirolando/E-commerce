@@ -7,11 +7,25 @@ const nextConfig: NextConfig = {
   async headers() {
     const isDev = process.env.NODE_ENV !== "production";
 
+    const midtransScripts = [
+      "https://app.sandbox.midtrans.com",
+      "https://snap-assets.sandbox.midtrans.com",
+      "https://app.midtrans.com",
+      "https://snap-assets.midtrans.com",
+    ];
+
+    const midtransConnect = [
+      "https://app.sandbox.midtrans.com",
+      "https://api.sandbox.midtrans.com",
+      "https://app.midtrans.com",
+      "https://api.midtrans.com",
+    ];
+
     const scriptSrc = [
       "'self'",
       "'unsafe-inline'",
       ...(isDev ? ["'unsafe-eval'"] : []),
-      "https://app.sandbox.midtrans.com",
+      ...midtransScripts,
     ].join(" ");
 
     return [
@@ -36,10 +50,10 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               `script-src ${scriptSrc}`,
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "img-src 'self' data: blob: https://*.googleusercontent.com",
-              "font-src 'self' data: https: https://fonts.gstatic.com",
-              "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://app.sandbox.midtrans.com https://api.sandbox.midtrans.com",
-              "frame-src 'self' https://accounts.google.com https://app.sandbox.midtrans.com",
+              "img-src 'self' data: blob: https://*.googleusercontent.com https://*.midtrans.com",
+              "font-src 'self' data: https://fonts.gstatic.com",
+              `connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com ${midtransConnect.join(" ")}`,
+              `frame-src 'self' https://accounts.google.com ${midtransScripts.join(" ")}`,
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self' https://accounts.google.com",
