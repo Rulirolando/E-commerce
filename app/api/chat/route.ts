@@ -2,31 +2,7 @@ import { NextResponse } from "next/server";
 import { getOrCreateRoom } from "@/lib/getOrCreateRoom";
 import { prisma } from "@/lib/prisma";
 import redis from "@/lib/redis";
-import crypto from "crypto";
-
-// Mengambil kunci enkripsi dan memastikan tipenya selalu string dengan fallback
-const ENCRYPTION_KEY =
-  process.env.ENCRYPTION_KEY || "12345678901234567890123456789012";
-
-// Fungsi untuk Dekripsi pesan dari database agar bisa dibaca di chat
-function decrypt(text: string) {
-  try {
-    const textParts = text.split(":");
-    const iv = Buffer.from(textParts.shift()!, "hex");
-    const encryptedText = Buffer.from(textParts.join(":"), "hex");
-    const decipher = crypto.createDecipheriv(
-      "aes-256-cbc",
-      Buffer.from(ENCRYPTION_KEY),
-      iv,
-    );
-    let decrypted = decipher.update(encryptedText);
-    decrypted = Buffer.concat([decrypted, decipher.final()]);
-    return decrypted.toString();
-  } catch {
-    // Jika gagal dekripsi (misal teks biasa/bukan terenkripsi), kembalikan teks asli
-    return text;
-  }
-}
+import { decrypt } from "@/lib/encryption";
 
 export async function POST(req: Request) {
   const { user1Id, user2Id } = await req.json();
@@ -76,13 +52,15 @@ export async function GET(req: Request) {
       const otherUser = room.user1Id === userId ? room.user2 : room.user1;
       const rawLastMessage = room.messages[0]?.content || "Belum ada pesan";
 
-      // Dekripsi pesan terakhir agar tampil normal di daftar chat
+      const decryptedUsername = otherUser.username
+        ? decrypt(otherUser.username)
+        : "Pengguna";
       const decryptedLastMessage = decrypt(rawLastMessage);
 
       return {
         roomId: room.id,
         otherUserId: otherUser.id,
-        otherUser: otherUser.username,
+        otherUser: decryptedUsername,
         otherUserImg: otherUser.imgProfile,
         lastMessage: decryptedLastMessage,
         updatedAt: room.messages[0]?.createdAt || room.createdAt,
