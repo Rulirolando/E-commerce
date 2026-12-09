@@ -5,24 +5,54 @@ import nodemailer from "nodemailer";
 import { randomInt } from "node:crypto";
 import { encrypt, decrypt } from "@/lib/encryption";
 
-// Konfigurasi Nodemailer untuk mengirim email ke Admin baru
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_SERVER_HOST || "smtp.gmail.com",
-  port: Number(process.env.EMAIL_SERVER_PORT) || 587,
-  secure: false,
-  auth: {
-    user: process.env.EMAIL_SERVER_USER,
-    pass: process.env.EMAIL_SERVER_PASSWORD,
-  },
-});
+export const runtime = "nodejs";
+
+function createMailTransporter() {
+  const user = process.env.EMAIL_SERVER_USER;
+  const pass = process.env.EMAIL_SERVER_PASSWORD;
+
+  if (!user || !pass) {
+    throw new Error(
+      "EMAIL_SERVER_USER atau EMAIL_SERVER_PASSWORD belum dikonfigurasi.",
+    );
+  }
+
+  return nodemailer.createTransport({
+    host: process.env.EMAIL_SERVER_HOST || "smtp.gmail.com",
+    port: Number(process.env.EMAIL_SERVER_PORT) || 587,
+    secure: Number(process.env.EMAIL_SERVER_PORT) === 465,
+    auth: { user, pass },
+  });
+}
+
+function isEncryptedFormat(value: string): boolean {
+  const parts = value.split(":");
+  if (parts.length !== 2) return false;
+  const [iv, cipher] = parts;
+  return (
+    iv.length === 32 &&
+    /^[0-9a-f]+$/i.test(iv) &&
+    cipher.length > 0 &&
+    /^[0-9a-f]+$/i.test(cipher)
+  );
+}
 
 function safeDecrypt(value: string | null | undefined): string {
   if (!value) return "";
-  try {
-    return decrypt(value);
-  } catch {
+  if (!isEncryptedFormat(value)) {
     return value;
   }
+
+  try {
+    return decrypt(value);
+  } catch (error) {
+    console.error("Gagal mendekripsi field:", error);
+    return value;
+  }
+}
+
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 async function checkSuperAdmin() {
@@ -85,13 +115,10 @@ export async function PATCH(request: Request) {
 
   try {
     const body = await request.json();
-    const { userId, role } = body;
+    const userId = typeof body?.userId === "string" ? body.userId.trim() : "";
+    const role = body?.role;
 
-    if (
-      typeof userId !== "string" ||
-      !userId.trim() ||
-      (role !== "USER" && role !== "ADMIN")
-    ) {
+    if (!userId || (role !== "USER" && role !== "ADMIN")) {
       return NextResponse.json(
         { message: "ID pengguna atau role tidak valid." },
         { status: 400 },
@@ -123,23 +150,18 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const plainEmail = safeDecrypt(target.email);
-    const plainUsername = safeDecrypt(target.username);
+    const plainEmail = safeDecrypt(target.email).trim();
+    const plainUsername = safeDecrypt(target.username).trim();
 
-    // Jika dijadikan ADMIN: Gunakan kode yang sudah ada atau buat baru jika belum punya
-    let plainAdminCode = target.adminCode
-      ? safeDecrypt(target.adminCode)
-      : null;
+    let plainAdminCode: string | null = null;
     let encryptedAdminCode: string | null = null;
 
     if (role === "ADMIN") {
-      if (!plainAdminCode) {
-        plainAdminCode = randomInt(100000, 1000000).toString();
-      }
+      const existingCode = target.adminCode
+        ? safeDecrypt(target.adminCode).trim()
+        : "";
+      plainAdminCode = existingCode || randomInt(100000, 1000000).toString();
       encryptedAdminCode = encrypt(plainAdminCode);
-    } else {
-      plainAdminCode = null;
-      encryptedAdminCode = null;
     }
 
     const updatedRaw = await prisma.user.update({
@@ -166,11 +188,20 @@ export async function PATCH(request: Request) {
         : null,
     };
 
-    // Jika role diubah menjadi ADMIN, kirimkan email berisi kode akses ke Gmail user tersebut
     if (role === "ADMIN" && plainAdminCode) {
+      if (!isValidEmail(plainEmail)) {
+        return NextResponse.json({
+          message: `Role diubah menjadi ADMIN, namun alamat email (${plainEmail || "kosong"}) tidak valid untuk dikirimi email. Kode akses: ${plainAdminCode}`,
+          user: updatedUser,
+        });
+      }
+
       try {
+        const transporter = createMailTransporter();
+        const sender = process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER!;
+
         await transporter.sendMail({
-          from: `"Rulshop Security" <${process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER}>`,
+          from: `"Rulshop Security" <${sender}>`,
           to: plainEmail,
           subject: "Hak Akses Admin Rulshop & Kode Akses",
           html: `
@@ -218,9 +249,9 @@ export async function DELETE(request: Request) {
 
   try {
     const body = await request.json();
-    const userId = body.userId;
+    const userId = typeof body?.userId === "string" ? body.userId.trim() : "";
 
-    if (typeof userId !== "string" || !userId.trim()) {
+    if (!userId) {
       return NextResponse.json(
         { message: "ID pengguna wajib diisi." },
         { status: 400 },

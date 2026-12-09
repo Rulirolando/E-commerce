@@ -62,39 +62,32 @@ export default function UserRoleManager() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
 
-    async function init() {
-      setLoading(true);
-      setError("");
-
-      try {
-        const userList = await requestUsers();
-        if (!cancelled) {
-          setUsers(userList);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Terjadi kesalahan saat mengambil data pengguna.",
-          );
-        }
-      } finally {
-        if (!cancelled) {
+    requestUsers()
+      .then((userList) => {
+        if (!active) return;
+        setUsers(userList);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Terjadi kesalahan saat mengambil data pengguna.",
+        );
+      })
+      .finally(() => {
+        if (active) {
           setLoading(false);
         }
-      }
-    }
-
-    void init();
+      });
 
     return () => {
-      cancelled = true;
+      active = false;
     };
   }, []);
-
   const filteredUsers = useMemo(() => {
     const keyword = search.trim().toLowerCase();
     if (!keyword) return users;
@@ -173,10 +166,11 @@ export default function UserRoleManager() {
       });
 
       const data = await response.json();
-      if (!response.ok)
+      if (!response.ok) {
         throw new Error(data.message || "Gagal menghapus akun.");
+      }
 
-      setMessage("Akun berhasil dihapus.");
+      setMessage(data.message || "Akun berhasil dihapus.");
       setUsers((current) => current.filter((item) => item.id !== user.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Terjadi kesalahan.");
@@ -188,7 +182,6 @@ export default function UserRoleManager() {
   return (
     <main className="min-h-screen bg-blue-100 px-4 py-8 text-slate-800 transition-colors dark:bg-slate-950 dark:text-slate-100 sm:px-6 lg:px-10">
       <div className="mx-auto max-w-7xl space-y-6">
-        {/* Header */}
         <section className="overflow-hidden rounded-2xl bg-linear-to-r from-blue-700 via-blue-600 to-indigo-600 p-6 text-white shadow-lg sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -206,7 +199,7 @@ export default function UserRoleManager() {
             <button
               type="button"
               onClick={() => void loadUsers()}
-              disabled={loading}
+              disabled={loading || busyId !== null}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/15 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/25 disabled:opacity-60"
             >
               <span>↻</span> {loading ? "Memuat..." : "Muat Ulang"}
@@ -214,7 +207,6 @@ export default function UserRoleManager() {
           </div>
         </section>
 
-        {/* Tabel */}
         <section className="overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-col gap-4 border-b border-slate-200 p-5 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-lg font-bold">Daftar Pengguna & Kode Akses</h2>
@@ -272,73 +264,79 @@ export default function UserRoleManager() {
                     </td>
                   </tr>
                 ) : (
-                  filteredUsers.map((user) => (
-                    <tr
-                      key={user.id}
-                      className="transition hover:bg-blue-50/70 dark:hover:bg-slate-800/60"
-                    >
-                      <td className="px-5 py-4 font-semibold text-slate-800 dark:text-slate-100">
-                        {user.username || "Tanpa nama"}
-                      </td>
-                      <td className="px-5 py-4 text-slate-600 dark:text-slate-300">
-                        {user.email}
-                      </td>
-                      <td className="px-5 py-4">
-                        <span
-                          className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
-                            user.role === "SUPER_ADMIN"
-                              ? "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
-                              : user.role === "ADMIN"
-                                ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
-                                : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                          }`}
-                        >
-                          {user.role}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4 font-mono font-bold text-blue-600 dark:text-blue-400">
-                        {user.role === "ADMIN" ? (
-                          user.adminCode || "-"
-                        ) : (
-                          <span className="text-slate-400 text-xs font-normal italic">
-                            Tidak berlaku
+                  filteredUsers.map((user) => {
+                    const isRowBusy = busyId === user.id;
+
+                    return (
+                      <tr
+                        key={user.id}
+                        className="transition hover:bg-blue-50/70 dark:hover:bg-slate-800/60"
+                      >
+                        <td className="px-5 py-4 font-semibold text-slate-800 dark:text-slate-100">
+                          {user.username || "Tanpa nama"}
+                        </td>
+                        <td className="px-5 py-4 text-slate-600 dark:text-slate-300">
+                          {user.email}
+                        </td>
+                        <td className="px-5 py-4">
+                          <span
+                            className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
+                              user.role === "SUPER_ADMIN"
+                                ? "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
+                                : user.role === "ADMIN"
+                                  ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                                  : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                            }`}
+                          >
+                            {user.role}
                           </span>
-                        )}
-                      </td>
-                      <td className="px-5 py-4 text-center">
-                        {user.role === "SUPER_ADMIN" ? (
-                          <span className="text-xs font-medium text-purple-600">
-                            Utama
-                          </span>
-                        ) : (
-                          <div className="flex items-center justify-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => void changeRole(user)}
-                              disabled={busyId !== null}
-                              className={`rounded-lg px-3 py-2 text-xs font-semibold text-white transition ${
-                                user.role === "ADMIN"
-                                  ? "bg-amber-500 hover:bg-amber-600"
-                                  : "bg-blue-600 hover:bg-blue-700"
-                              }`}
-                            >
-                              {user.role === "ADMIN"
-                                ? "Jadikan USER"
-                                : "Jadikan ADMIN"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void deleteUser(user)}
-                              disabled={busyId !== null}
-                              className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
-                            >
-                              Hapus
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  ))
+                        </td>
+                        <td className="px-5 py-4 font-mono font-bold text-blue-600 dark:text-blue-400">
+                          {user.role === "ADMIN" ? (
+                            user.adminCode || "-"
+                          ) : (
+                            <span className="text-xs font-normal italic text-slate-400">
+                              Tidak berlaku
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-4 text-center">
+                          {user.role === "SUPER_ADMIN" ? (
+                            <span className="text-xs font-medium text-purple-600">
+                              Utama
+                            </span>
+                          ) : (
+                            <div className="flex items-center justify-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => void changeRole(user)}
+                                disabled={isRowBusy}
+                                className={`rounded-lg px-3 py-2 text-xs font-semibold text-white transition disabled:opacity-50 ${
+                                  user.role === "ADMIN"
+                                    ? "bg-amber-500 hover:bg-amber-600"
+                                    : "bg-blue-600 hover:bg-blue-700"
+                                }`}
+                              >
+                                {isRowBusy
+                                  ? "Memproses..."
+                                  : user.role === "ADMIN"
+                                    ? "Jadikan USER"
+                                    : "Jadikan ADMIN"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void deleteUser(user)}
+                                disabled={isRowBusy}
+                                className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
