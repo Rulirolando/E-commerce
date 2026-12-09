@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import nodemailer from "nodemailer";
 import crypto, { randomInt } from "node:crypto";
+import { decrypt } from "@/lib/encryption";
 
 export const runtime = "nodejs";
 
@@ -14,6 +15,14 @@ const unknownEmailAttempts = new Map<
   { attempts: number; lockedUntil: number | null }
 >();
 
+function pruneExpiredUnknownAttempts(now: number) {
+  for (const [key, entry] of unknownEmailAttempts.entries()) {
+    if (entry.lockedUntil !== null && entry.lockedUntil <= now) {
+      unknownEmailAttempts.delete(key);
+    }
+  }
+}
+
 function getBaseUrl() {
   return (
     process.env.APP_URL ||
@@ -24,7 +33,7 @@ function getBaseUrl() {
 }
 
 function getEncryptionKey(): Buffer {
-  const value = process.env.ENCRYPTION_KEY;
+  const value = process.env.ENCRYPTION_KEY?.trim();
 
   if (!value) {
     throw new Error("ENCRYPTION_KEY belum dikonfigurasi");
@@ -39,22 +48,20 @@ function getEncryptionKey(): Buffer {
   return key;
 }
 
-function decrypt(text: string) {
-  try {
-    const key = getEncryptionKey();
-    const textParts = text.split(":");
-    const iv = Buffer.from(textParts.shift()!, "hex");
-    const encryptedText = Buffer.from(textParts.join(":"), "hex");
+function createMailTransporter() {
+  const user = process.env.EMAIL_SERVER_USER;
+  const pass = process.env.EMAIL_SERVER_PASSWORD;
 
-    const decipher = crypto.createDecipheriv("aes-256-cbc", key, iv);
-
-    let decrypted = decipher.update(encryptedText);
-    decrypted = Buffer.concat([decrypted, decipher.final()]);
-
-    return decrypted.toString();
-  } catch {
-    return text;
+  if (!user || !pass) {
+    throw new Error(
+      "EMAIL_SERVER_USER atau EMAIL_SERVER_PASSWORD belum dikonfigurasi",
+    );
   }
+
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: { user, pass },
+  });
 }
 
 export async function POST(req: Request) {
@@ -62,8 +69,8 @@ export async function POST(req: Request) {
     const body = await req.json();
 
     const email =
-      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    const password = typeof body.password === "string" ? body.password : "";
+      typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
 
     if (!email || !password) {
       return NextResponse.json(
@@ -72,9 +79,16 @@ export async function POST(req: Request) {
       );
     }
 
-    // Jika kolom `email` di DB terenkripsi AES-256-CBC, `findUnique({ where: { email } })`
-    // tidak akan menemukan baris yang terenkripsi. Gunakan pencocokan hasil decrypt
-    // atau tambahkan kolom blind-index/hash jika ingin query langsung.
+    if (email.length > 254 || password.length > 128) {
+      return NextResponse.json(
+        { error: "Format email atau password tidak valid." },
+        { status: 400 },
+      );
+    }
+
+    const nowMs = Date.now();
+    pruneExpiredUnknownAttempts(nowMs);
+
     const users = await prisma.user.findMany({
       select: {
         id: true,
@@ -96,9 +110,9 @@ export async function POST(req: Request) {
         lockedUntil: null,
       };
 
-      if (current.lockedUntil && current.lockedUntil > Date.now()) {
+      if (current.lockedUntil && current.lockedUntil > nowMs) {
         const remainingSeconds = Math.ceil(
-          (current.lockedUntil - Date.now()) / 1000,
+          (current.lockedUntil - nowMs) / 1000,
         );
         return NextResponse.json(
           {
@@ -110,7 +124,7 @@ export async function POST(req: Request) {
         );
       }
 
-      if (current.lockedUntil && current.lockedUntil <= Date.now()) {
+      if (current.lockedUntil && current.lockedUntil <= nowMs) {
         current.attempts = 0;
         current.lockedUntil = null;
       }
@@ -119,7 +133,7 @@ export async function POST(req: Request) {
 
       if (current.attempts >= MAX_ATTEMPTS) {
         current.attempts = MAX_ATTEMPTS;
-        current.lockedUntil = Date.now() + LOCK_DURATION;
+        current.lockedUntil = nowMs + LOCK_DURATION;
         unknownEmailAttempts.set(email, current);
 
         return NextResponse.json(
@@ -145,7 +159,7 @@ export async function POST(req: Request) {
     }
 
     if (user.loginLockedUntil) {
-      const remainingMs = user.loginLockedUntil.getTime() - Date.now();
+      const remainingMs = user.loginLockedUntil.getTime() - nowMs;
 
       if (remainingMs > 0) {
         const remainingSeconds = Math.ceil(remainingMs / 1000);
@@ -189,7 +203,7 @@ export async function POST(req: Request) {
           where: { id: user.id },
           data: {
             failedLoginAttempts: MAX_ATTEMPTS,
-            loginLockedUntil: new Date(Date.now() + LOCK_DURATION),
+            loginLockedUntil: new Date(nowMs + LOCK_DURATION),
           },
         });
 
@@ -232,7 +246,7 @@ export async function POST(req: Request) {
     }
 
     const otp = randomInt(100000, 1000000).toString();
-    const expiresAt = new Date(Date.now() + 2 * 60 * 1000);
+    const expiresAt = new Date(nowMs + 2 * 60 * 1000);
 
     const existingOtpList = await prisma.otp.findMany({
       where: { type: "LOGIN" },
@@ -273,17 +287,11 @@ export async function POST(req: Request) {
       email,
     )}&otpId=${encodeURIComponent(otpRecord.id)}&exp=${expiresAt.getTime()}&token=${reportToken}`;
 
-    const transporter = nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: process.env.EMAIL_SERVER_USER,
-        pass: process.env.EMAIL_SERVER_PASSWORD,
-      },
-    });
+    const transporter = createMailTransporter();
 
     await transporter.sendMail({
       to: email,
-      from: process.env.EMAIL_FROM,
+      from: process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER,
       subject: "Kode OTP Login - Rulshop",
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 480px; margin: auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 10px;">
