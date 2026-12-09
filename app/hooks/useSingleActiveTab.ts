@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 const CHANNEL_NAME = "rulshop_single_active_tab";
+export const TAB_LOCKED_STORAGE_KEY = "rulshop_tab_replaced_lock";
+const TAB_REPLACED_LOGIN_URL = "/auth/login?reason=tab_replaced";
 
 let cachedTabId: string | null = null;
 
@@ -25,19 +27,47 @@ function normalizeUrl(pathname: string, search: string): string {
   return search ? `${normalizedPath}?${search}` : normalizedPath;
 }
 
-function isLoginPage(pathname: string): boolean {
+export function isAuthPage(pathname: string): boolean {
   return (
-    pathname.startsWith("/auth/login") ||
+    pathname.startsWith("/auth/") ||
     pathname.startsWith("/accessadmin/login") ||
     pathname.startsWith("/accesssuperadmin/login")
   );
 }
 
-export function useSingleActiveTab() {
-  const router = useRouter();
+export function isTabReplacedLocked(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(TAB_LOCKED_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setTabReplacedLock(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(TAB_LOCKED_STORAGE_KEY, "1");
+  } catch {
+    // Abaikan jika sessionStorage tidak tersedia
+  }
+}
+
+export function clearTabReplacedLock(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(TAB_LOCKED_STORAGE_KEY);
+  } catch {
+    // Abaikan jika sessionStorage tidak tersedia
+  }
+}
+
+export function useSingleActiveTab(): boolean {
   const pathname = usePathname() || "/";
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
+
+  const [isLocked, setIsLocked] = useState(false);
 
   const userId =
     status === "authenticated" && session?.user?.id
@@ -55,12 +85,84 @@ export function useSingleActiveTab() {
     pathnameRef.current = pathname;
   }, [currentUrl, pathname]);
 
-  // Buka BroadcastChannel sekali per tab saat user login
+  // Kunci tab ini agar tidak bisa kembali ke akun lewat tombol Back / bfcache
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const enforceLock = () => {
+      if (!isTabReplacedLocked()) return;
+
+      const activePath = window.location.pathname || "/";
+      if (isAuthPage(activePath)) {
+        // Cegah tombol Back keluar dari halaman login
+        if (activePath.startsWith("/auth/login")) {
+          window.history.pushState(
+            window.history.state,
+            "",
+            window.location.href,
+          );
+        }
+        return;
+      }
+
+      setIsLocked(true);
+      window.location.replace(TAB_REPLACED_LOGIN_URL);
+    };
+
+    if (isTabReplacedLocked()) {
+      if (isAuthPage(pathname)) {
+        if (pathname.startsWith("/auth/login")) {
+          window.history.pushState(
+            window.history.state,
+            "",
+            window.location.href,
+          );
+        }
+      } else {
+        queueMicrotask(() => setIsLocked(true));
+        window.location.replace(TAB_REPLACED_LOGIN_URL);
+      }
+    }
+
+    const handlePopState = () => {
+      if (!isTabReplacedLocked()) return;
+
+      const activePath = window.location.pathname || "/";
+      if (activePath.startsWith("/auth/login")) {
+        window.history.pushState(
+          window.history.state,
+          "",
+          TAB_REPLACED_LOGIN_URL,
+        );
+        return;
+      }
+
+      if (!isAuthPage(activePath)) {
+        setIsLocked(true);
+        window.location.replace(TAB_REPLACED_LOGIN_URL);
+      }
+    };
+
+    const handlePageShow = () => {
+      enforceLock();
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    window.addEventListener("pageshow", handlePageShow);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("pageshow", handlePageShow);
+    };
+  }, [pathname]);
+
+  // Buka BroadcastChannel sekali per tab saat user login dan tab tidak terkunci
   useEffect(() => {
     if (
       typeof window === "undefined" ||
       !("BroadcastChannel" in window) ||
-      !userId
+      !userId ||
+      isTabReplacedLocked()
     ) {
       return;
     }
@@ -77,7 +179,7 @@ export function useSingleActiveTab() {
         url?: string;
       };
 
-      // Hanya alihkan tab lama ke halaman login jika link (URL) yang dibuka SAMA
+      // Hanya kunci & alihkan tab lama ke halaman login jika link (URL) yang dibuka SAMA
       if (
         payload?.type === "TAB_URL_ACTIVE" &&
         payload.userId === userId &&
@@ -85,9 +187,11 @@ export function useSingleActiveTab() {
         payload.tabId !== currentTabId &&
         payload.url &&
         payload.url === currentUrlRef.current &&
-        !isLoginPage(pathnameRef.current)
+        !isAuthPage(pathnameRef.current)
       ) {
-        router.replace("/auth/login?reason=tab_replaced");
+        setTabReplacedLock();
+        setIsLocked(true);
+        window.location.replace(TAB_REPLACED_LOGIN_URL);
       }
     };
 
@@ -100,11 +204,16 @@ export function useSingleActiveTab() {
         channelRef.current = null;
       }
     };
-  }, [userId, router]);
+  }, [userId]);
 
-  // Umumkan URL aktif tab ini setiap kali login atau pindah halaman
+  // Umumkan URL aktif tab ini setiap kali login atau pindah halaman (jika tab tidak terkunci)
   useEffect(() => {
-    if (!userId || !channelRef.current || isLoginPage(pathname)) {
+    if (
+      !userId ||
+      !channelRef.current ||
+      isAuthPage(pathname) ||
+      isTabReplacedLocked()
+    ) {
       return;
     }
 
@@ -115,4 +224,6 @@ export function useSingleActiveTab() {
       url: currentUrl,
     });
   }, [userId, currentUrl, pathname]);
+
+  return isLocked && !isAuthPage(pathname);
 }

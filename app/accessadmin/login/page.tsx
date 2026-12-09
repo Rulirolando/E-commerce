@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { clearTabReplacedLock } from "@/app/hooks/useSingleActiveTab";
 
 export default function AdminLoginPage() {
   const { data: session, status } = useSession();
@@ -79,6 +80,7 @@ export default function AdminLoginPage() {
         return;
       }
 
+      clearTabReplacedLock();
       router.replace("/accessadmin");
     } catch {
       setError("Terjadi kesalahan saat verifikasi OTP.");

@@ -19,6 +19,13 @@ export default async function RootLayout({
 
   return (
     <html lang="id" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(sessionStorage.getItem("rulshop_tab_replaced_lock")==="1"&&!location.pathname.startsWith("/auth/")&&!location.pathname.startsWith("/accessadmin/login")&&!location.pathname.startsWith("/accesssuperadmin/login")){location.replace("/auth/login?reason=tab_replaced");}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="antialiased">
         <SessionProvider>
           <Providers>{children}</Providers>

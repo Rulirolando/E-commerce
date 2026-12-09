@@ -8,6 +8,7 @@ import {
   resendLoginOtpAction,
   loginWithOtpAction,
 } from "../../action/register";
+import { clearTabReplacedLock } from "../../hooks/useSingleActiveTab";
 
 const OTP_DURATION = 120;
 const RESEND_COOLDOWN = 30;
@@ -141,6 +142,7 @@ function VerifyContent() {
 
           sessionStorage.removeItem("temp_pass");
           sessionStorage.removeItem("sso_callback_url");
+          clearTabReplacedLock();
           setSuccess(true);
           setMessage("Login berhasil! Mengalihkan...");
 

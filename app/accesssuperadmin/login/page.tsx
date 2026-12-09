@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { clearTabReplacedLock } from "@/app/hooks/useSingleActiveTab";
 
 export default function SuperAdminLoginPage() {
   const [step, setStep] = useState<"credentials" | "otp">("credentials");
@@ -76,6 +77,7 @@ export default function SuperAdminLoginPage() {
         return;
       }
 
+      clearTabReplacedLock();
       router.replace("/accesssuperadmin");
     } catch {
       setError("Terjadi kesalahan saat login.");
