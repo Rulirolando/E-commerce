@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { timingSafeEqual, randomUUID } from "crypto";
 import { encrypt, decrypt } from "./../lib/encryption";
+import { verifyLoginProof } from "@/lib/pending-auth";
 
 function isEncryptedValue(value: string | null | undefined): boolean {
   if (!value) return false;
@@ -78,7 +79,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
     Credentials({
-      credentials: { email: {}, password: {}, otp: {} },
+      credentials: { email: {}, password: {}, otp: {}, loginProof: {} },
       async authorize(credentials) {
         const email =
           typeof credentials?.email === "string"
@@ -88,8 +89,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           typeof credentials?.password === "string" ? credentials.password : "";
         const otp =
           typeof credentials?.otp === "string" ? credentials.otp.trim() : "";
+        const loginProof =
+          typeof credentials?.loginProof === "string"
+            ? credentials.loginProof.trim()
+            : "";
 
-        if (!email || !password || !/^\d{6}$/.test(otp)) {
+        if (!email || (!password && !loginProof) || !/^\d{6}$/.test(otp)) {
           return null;
         }
 
@@ -105,14 +110,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const isAdminPortalLogin =
           user.role === "ADMIN" && password === "ADMIN_BYPASS_PASS";
 
+        const hasValidServerProof =
+          Boolean(loginProof) && verifyLoginProof(email, user.id, loginProof);
+
         if (!isAdminPortalLogin) {
           if (user.loginLockedUntil && user.loginLockedUntil > new Date()) {
             return null;
           }
 
-          const validPassword = await bcrypt.compare(password, user.password);
-          if (!validPassword) {
-            return null;
+          if (!hasValidServerProof) {
+            if (!password) {
+              return null;
+            }
+            const validPassword = await bcrypt.compare(password, user.password);
+            if (!validPassword) {
+              return null;
+            }
           }
         }
 

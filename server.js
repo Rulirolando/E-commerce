@@ -14,7 +14,16 @@ const app = next({ dev, hostname, port });
 const handler = app.getRequestHandler();
 
 app.prepare().then(() => {
-  const httpServer = createServer(handler);
+  const httpServer = createServer((req, res) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    if (!dev) {
+      res.setHeader(
+        "Strict-Transport-Security",
+        "max-age=31536000; includeSubDomains; preload",
+      );
+    }
+    handler(req, res);
+  });
 
   const pubClient = redis;
   const subClient = redis.duplicate();

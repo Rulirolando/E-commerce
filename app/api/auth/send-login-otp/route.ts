@@ -4,6 +4,11 @@ import bcrypt from "bcryptjs";
 import nodemailer from "nodemailer";
 import crypto, { randomInt } from "node:crypto";
 import { decrypt } from "@/lib/encryption";
+import {
+  PENDING_AUTH_COOKIE,
+  getPendingAuthCookieOptions,
+  sealPendingAuth,
+} from "@/lib/pending-auth";
 
 export const runtime = "nodejs";
 
@@ -166,7 +171,7 @@ export async function POST(req: Request) {
 
         return NextResponse.json(
           {
-            error: `Akun terkunci. Silakan tunggu ${remainingSeconds} detik.`,
+            error: `Terlalu banyak percobaan login. Silakan tunggu ${remainingSeconds} detik.`,
             locked: true,
             remainingSeconds,
           },
@@ -209,8 +214,7 @@ export async function POST(req: Request) {
 
         return NextResponse.json(
           {
-            error:
-              "Email atau password salah 3 kali. Akun dikunci selama 2 menit.",
+            error: "Email atau password salah 3 kali. Silakan tunggu 2 menit.",
             locked: true,
             remainingSeconds: 120,
           },
@@ -322,13 +326,28 @@ export async function POST(req: Request) {
       `,
     });
 
-    return NextResponse.json(
+    const pendingToken = sealPendingAuth({
+      purpose: "login",
+      email,
+      userId: user.id,
+      exp: nowMs + 5 * 60 * 1000,
+    });
+
+    const response = NextResponse.json(
       {
         success: true,
         message: "OTP berhasil dikirim ke email kamu.",
       },
       { status: 200 },
     );
+
+    response.cookies.set(
+      PENDING_AUTH_COOKIE,
+      pendingToken,
+      getPendingAuthCookieOptions(5 * 60),
+    );
+
+    return response;
   } catch (error) {
     console.error("Login OTP Error:", error);
 

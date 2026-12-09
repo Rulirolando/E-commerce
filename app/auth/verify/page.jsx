@@ -3,6 +3,7 @@
 import { useState, useTransition, Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  getPendingAuthInfoAction,
   verifyOtpAction,
   resendOtpAction,
   resendLoginOtpAction,
@@ -65,10 +66,39 @@ function VerifyContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const email = (searchParams.get("email") || "").trim().toLowerCase();
-  const purpose = searchParams.get("purpose") || "register";
+  const queryEmail = (searchParams.get("email") || "").trim().toLowerCase();
+  const queryPurpose = searchParams.get("purpose") || "";
   const rawCallbackUrl = searchParams.get("callbackUrl") || "";
   const targetAfterLogin = resolveCallbackUrl(rawCallbackUrl);
+
+  const [pendingInfo, setPendingInfo] = useState({
+    email: queryEmail,
+    purpose: queryPurpose || "register",
+    loaded: Boolean(queryEmail),
+  });
+
+  useEffect(() => {
+    let active = true;
+    getPendingAuthInfoAction()
+      .then((info) => {
+        if (!active) return;
+        setPendingInfo({
+          email: info?.email || queryEmail,
+          purpose: info?.purpose || queryPurpose || "register",
+          loaded: true,
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setPendingInfo((prev) => ({ ...prev, loaded: true }));
+      });
+    return () => {
+      active = false;
+    };
+  }, [queryEmail, queryPurpose]);
+
+  const email = pendingInfo.email;
+  const purpose = pendingInfo.purpose;
 
   const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
@@ -118,29 +148,16 @@ function VerifyContent() {
       return;
     }
 
-    const password =
-      purpose === "login" ? sessionStorage.getItem("temp_pass") : null;
-
-    if (purpose === "login" && !password) {
-      setMessage("Sesi login berakhir. Silakan login kembali.");
-      return;
-    }
-
     startTransition(async () => {
       try {
         if (purpose === "login") {
-          const loginResult = await loginWithOtpAction(
-            email,
-            password,
-            code.trim(),
-          );
+          const loginResult = await loginWithOtpAction(code.trim());
 
           if (loginResult?.error) {
             setMessage(loginResult.error);
             return;
           }
 
-          sessionStorage.removeItem("temp_pass");
           sessionStorage.removeItem("sso_callback_url");
           clearTabReplacedLock();
           setSuccess(true);
@@ -154,7 +171,7 @@ function VerifyContent() {
           return;
         }
 
-        const result = await verifyOtpAction(email, code.trim());
+        const result = await verifyOtpAction(code.trim(), email);
 
         if (result?.error) {
           setMessage(result.error);
@@ -244,7 +261,9 @@ function VerifyContent() {
         </p>
 
         <p className="break-all text-center text-sm font-semibold text-blue-600">
-          {email || "Email tidak ditemukan"}
+          {!pendingInfo.loaded
+            ? "Memuat..."
+            : email || "Sesi verifikasi tidak ditemukan"}
         </p>
 
         <div className="rounded-lg bg-blue-50 p-4 text-center">

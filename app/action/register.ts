@@ -6,9 +6,17 @@ import bcrypt from "bcryptjs";
 import { signIn } from "../auth";
 import nodemailer from "nodemailer";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { registerSchema } from "@/lib/zod";
 import { ZodError } from "zod";
 import crypto, { randomInt } from "crypto";
+import {
+  PENDING_AUTH_COOKIE,
+  createLoginProof,
+  getPendingAuthCookieOptions,
+  sealPendingAuth,
+  unsealPendingAuth,
+} from "@/lib/pending-auth";
 
 const ENCRYPTION_KEY =
   process.env.ENCRYPTION_KEY || "12345678901234567890123456789012";
@@ -194,11 +202,33 @@ export async function registerUser(
     return { error: "Terjadi kesalahan saat mendaftar" };
   }
 
+  const cookieStore = await cookies();
+  cookieStore.set(
+    PENDING_AUTH_COOKIE,
+    sealPendingAuth({
+      purpose: "register",
+      email: userEmail,
+      exp: Date.now() + 10 * 60 * 1000,
+    }),
+    getPendingAuthCookieOptions(10 * 60),
+  );
+
   const verifyUrl = safeCallbackUrl
-    ? `/auth/verify?email=${encodeURIComponent(userEmail)}&callbackUrl=${encodeURIComponent(safeCallbackUrl)}`
-    : `/auth/verify?email=${encodeURIComponent(userEmail)}`;
+    ? `/auth/verify?purpose=register&callbackUrl=${encodeURIComponent(safeCallbackUrl)}`
+    : "/auth/verify?purpose=register";
 
   redirect(verifyUrl);
+}
+
+export async function getPendingAuthInfoAction() {
+  const cookieStore = await cookies();
+  const pending = unsealPendingAuth(
+    cookieStore.get(PENDING_AUTH_COOKIE)?.value,
+  );
+  if (!pending) {
+    return { email: "", purpose: "" };
+  }
+  return { email: pending.email, purpose: pending.purpose };
 }
 
 export async function googleSignIn(formData?: FormData) {
@@ -207,18 +237,29 @@ export async function googleSignIn(formData?: FormData) {
   await signIn("google", { redirectTo: safeCallbackUrl });
 }
 
-export async function loginWithOtpAction(
-  email: string,
-  password: string,
-  otp: string,
-) {
+export async function loginWithOtpAction(otp: string) {
   try {
+    const cookieStore = await cookies();
+    const pending = unsealPendingAuth(
+      cookieStore.get(PENDING_AUTH_COOKIE)?.value,
+    );
+
+    if (!pending || pending.purpose !== "login" || !pending.userId) {
+      return {
+        error: "Sesi verifikasi login berakhir. Silakan login kembali.",
+      };
+    }
+
+    const loginProof = createLoginProof(pending.email, pending.userId);
+
     await signIn("credentials", {
-      email,
-      password,
-      otp,
+      email: pending.email,
+      otp: otp.trim(),
+      loginProof,
       redirect: false,
     });
+
+    cookieStore.delete(PENDING_AUTH_COOKIE);
     return { success: true };
   } catch (error) {
     if (error instanceof AuthError) {
@@ -232,12 +273,20 @@ export async function loginWithOtpAction(
   }
 }
 
-export async function resendLoginOtpAction(email: string) {
+export async function resendLoginOtpAction(fallbackEmail?: string) {
   try {
-    const normalizedEmail = email.trim().toLowerCase();
+    const cookieStore = await cookies();
+    const pending = unsealPendingAuth(
+      cookieStore.get(PENDING_AUTH_COOKIE)?.value,
+    );
+    const normalizedEmail = (
+      pending?.purpose === "login" ? pending.email : fallbackEmail || ""
+    )
+      .trim()
+      .toLowerCase();
 
     if (!normalizedEmail) {
-      return { error: "Email tidak ditemukan." };
+      return { error: "Sesi verifikasi berakhir. Silakan login kembali." };
     }
 
     const allUsers = await prisma.user.findMany({
@@ -248,7 +297,7 @@ export async function resendLoginOtpAction(email: string) {
     );
 
     if (!user) {
-      return { error: "Akun dengan email tersebut tidak ditemukan." };
+      return { error: "Sesi verifikasi tidak valid. Silakan login kembali." };
     }
 
     const existingList = await prisma.otp.findMany({
@@ -342,6 +391,17 @@ export async function resendLoginOtpAction(email: string) {
       `,
     });
 
+    cookieStore.set(
+      PENDING_AUTH_COOKIE,
+      sealPendingAuth({
+        purpose: "login",
+        email: normalizedEmail,
+        userId: user.id,
+        exp: Date.now() + 5 * 60 * 1000,
+      }),
+      getPendingAuthCookieOptions(5 * 60),
+    );
+
     return { success: true };
   } catch (error) {
     console.error("Resend Login OTP Error:", error);
@@ -349,9 +409,17 @@ export async function resendLoginOtpAction(email: string) {
   }
 }
 
-export async function verifyOtpAction(email: string, code: string) {
+export async function verifyOtpAction(code: string, fallbackEmail?: string) {
   try {
-    const normalizedEmail = email.trim().toLowerCase();
+    const cookieStore = await cookies();
+    const pending = unsealPendingAuth(
+      cookieStore.get(PENDING_AUTH_COOKIE)?.value,
+    );
+    const normalizedEmail = (
+      pending?.purpose === "register" ? pending.email : fallbackEmail || ""
+    )
+      .trim()
+      .toLowerCase();
     const normalizedCode = code.trim();
 
     if (!normalizedEmail || !/^\d{6}$/.test(normalizedCode)) {
@@ -429,6 +497,7 @@ export async function verifyOtpAction(email: string, code: string) {
       where: { id: otpRecord.id },
     });
 
+    cookieStore.delete(PENDING_AUTH_COOKIE);
     return { success: true };
   } catch (error) {
     console.error("Verify OTP Error:", error);
@@ -436,11 +505,22 @@ export async function verifyOtpAction(email: string, code: string) {
   }
 }
 
-export async function resendOtpAction(email: string) {
+export async function resendOtpAction(fallbackEmail?: string) {
   try {
-    if (!email) return { error: "Email tidak ditemukan" };
+    const cookieStore = await cookies();
+    const pending = unsealPendingAuth(
+      cookieStore.get(PENDING_AUTH_COOKIE)?.value,
+    );
+    const normalizedEmail = (
+      pending?.purpose === "register" ? pending.email : fallbackEmail || ""
+    )
+      .trim()
+      .toLowerCase();
 
-    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail) {
+      return { error: "Sesi verifikasi berakhir. Silakan daftar kembali." };
+    }
+
     const newOtp = randomInt(100000, 1000000).toString();
     const encryptedEmail = encrypt(normalizedEmail);
 
@@ -489,6 +569,16 @@ export async function resendOtpAction(email: string) {
       subject: "Kode Verifikasi Baru - Rulshop",
       html: `<h2>Verifikasi Akun Rulshop</h2><p>Kode OTP baru Anda: <b>${newOtp}</b></p><p>Kode ini berlaku selama 2 menit.</p>`,
     });
+
+    cookieStore.set(
+      PENDING_AUTH_COOKIE,
+      sealPendingAuth({
+        purpose: "register",
+        email: normalizedEmail,
+        exp: Date.now() + 10 * 60 * 1000,
+      }),
+      getPendingAuthCookieOptions(10 * 60),
+    );
 
     return { success: true };
   } catch (error) {

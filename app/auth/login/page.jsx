@@ -5,8 +5,6 @@ import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
-const LOCK_STORAGE_PREFIX = "rulshop_login_lock_";
-
 function parseSafePath(raw) {
   if (!raw) return "";
   const trimmed = String(raw).trim();
@@ -29,16 +27,6 @@ function parseSafePath(raw) {
   }
 
   return "";
-}
-
-function getRemainingLockSeconds(email) {
-  if (typeof window === "undefined") return 0;
-  const key = `${LOCK_STORAGE_PREFIX}${(email || "default").trim().toLowerCase()}`;
-  const savedUntil = Number(sessionStorage.getItem(key) || "0");
-  if (savedUntil > Date.now()) {
-    return Math.ceil((savedUntil - Date.now()) / 1000);
-  }
-  return 0;
 }
 
 function LoginFormContent() {
@@ -109,7 +97,9 @@ function LoginFormContent() {
   const handleEmailChange = (e) => {
     const nextEmail = e.target.value;
     setEmailInput(nextEmail);
-    setLockSeconds(getRemainingLockSeconds(nextEmail));
+    if (lockSeconds > 0) {
+      setLockSeconds(0);
+    }
   };
 
   const handleCredentialsLogin = async (e) => {
@@ -131,7 +121,6 @@ function LoginFormContent() {
       activeCallbackUrl ||
       "/";
 
-    sessionStorage.setItem("temp_pass", password);
     if (currentCallback && currentCallback !== "/") {
       sessionStorage.setItem("sso_callback_url", currentCallback);
     }
@@ -147,20 +136,15 @@ function LoginFormContent() {
 
       if (!res.ok) {
         setError(data.error || "Email atau password salah.");
-        sessionStorage.removeItem("temp_pass");
 
         if (data.locked) {
           const seconds = Number(data.remainingSeconds) || 120;
           setLockSeconds(seconds);
-          const key = `${LOCK_STORAGE_PREFIX}${email || "default"}`;
-          sessionStorage.setItem(key, String(Date.now() + seconds * 1000));
         }
       } else {
-        const key = `${LOCK_STORAGE_PREFIX}${email || "default"}`;
-        sessionStorage.removeItem(key);
+        setLockSeconds(0);
 
         const verifyParams = new URLSearchParams({
-          email,
           purpose: "login",
         });
         if (currentCallback && currentCallback !== "/") {
