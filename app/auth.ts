@@ -4,7 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import { timingSafeEqual } from "crypto";
+import { timingSafeEqual, randomUUID } from "crypto";
 import { encrypt, decrypt } from "./../lib/encryption";
 
 function isEncryptedValue(value: string | null | undefined): boolean {
@@ -143,12 +143,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         await prisma.otp.delete({ where: { id: rec.id } }).catch(() => {});
 
-        if (!isAdminPortalLogin) {
-          await prisma.user.update({
-            where: { id: user.id },
-            data: { failedLoginAttempts: 0, loginLockedUntil: null },
-          });
-        }
+        const newSessionId = randomUUID();
+
+        await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            activeSessionId: newSessionId,
+            ...(!isAdminPortalLogin
+              ? { failedLoginAttempts: 0, loginLockedUntil: null }
+              : {}),
+          },
+        });
 
         return {
           id: user.id,
@@ -156,6 +161,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: decryptedUsername || safeDecrypt(user.nama) || "",
           image: user.imgProfile,
           role: user.role,
+          sessionId: newSessionId,
           isOtpVerified: isAdminPortalLogin || user.role === "SUPER_ADMIN",
         };
       },
@@ -215,6 +221,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
+        token.sessionId =
+          (user as { sessionId?: string }).sessionId || randomUUID();
         token.isOtpVerified = Boolean(
           (user as { isOtpVerified?: boolean }).isOtpVerified,
         );
@@ -233,20 +241,41 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             imgProfile: true,
             role: true,
             email: true,
+            activeSessionId: true,
           },
         });
-        if (dbUser) {
-          token.id = dbUser.id;
-          token.email = safeDecrypt(dbUser.email);
-          token.name =
-            safeDecrypt(dbUser.username) || safeDecrypt(dbUser.nama) || "";
-          token.picture = dbUser.imgProfile || "";
-          token.role = dbUser.role;
 
-          if (dbUser.role !== "ADMIN" && dbUser.role !== "SUPER_ADMIN") {
-            token.isOtpVerified = false;
-            token.adminLoginAt = null;
-          }
+        if (!dbUser) {
+          return {};
+        }
+
+        let currentSessionId = dbUser.activeSessionId;
+        if (!currentSessionId && token.sessionId) {
+          currentSessionId = String(token.sessionId);
+          await prisma.user.update({
+            where: { id: dbUser.id },
+            data: { activeSessionId: currentSessionId },
+          });
+        }
+
+        if (
+          !currentSessionId ||
+          !token.sessionId ||
+          token.sessionId !== currentSessionId
+        ) {
+          return {};
+        }
+
+        token.id = dbUser.id;
+        token.email = safeDecrypt(dbUser.email);
+        token.name =
+          safeDecrypt(dbUser.username) || safeDecrypt(dbUser.nama) || "";
+        token.picture = dbUser.imgProfile || "";
+        token.role = dbUser.role;
+
+        if (dbUser.role !== "ADMIN" && dbUser.role !== "SUPER_ADMIN") {
+          token.isOtpVerified = false;
+          token.adminLoginAt = null;
         }
       }
 
@@ -259,19 +288,39 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return token;
     },
     async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id as string;
-        session.user.email =
-          (token.email as string) || session.user.email || "";
-        session.user.name = token.name as string;
-        session.user.image = token.picture as string;
-        session.user.role = token.role as "USER" | "ADMIN" | "SUPER_ADMIN";
-        (session.user as { isOtpVerified?: boolean }).isOtpVerified = Boolean(
-          token.isOtpVerified,
-        );
+      if (!("user" in session) || !session.user) {
+        return session;
       }
 
-      return session;
+      if (!token?.id || !token?.sessionId) {
+        return {
+          ...session,
+          user: {
+            ...session.user,
+            id: "",
+            email: "",
+            name: "",
+            image: null,
+            role: undefined,
+            sessionId: undefined,
+            isOtpVerified: false,
+          },
+        };
+      }
+
+      return {
+        ...session,
+        user: {
+          ...session.user,
+          id: String(token.id),
+          email: (token.email as string) || session.user.email || "",
+          name: (token.name as string) || "",
+          image: (token.picture as string) || null,
+          role: token.role,
+          sessionId: String(token.sessionId),
+          isOtpVerified: Boolean(token.isOtpVerified),
+        },
+      };
     },
     async redirect({ url, baseUrl }) {
       if (url.startsWith("/") && !url.startsWith("//")) {

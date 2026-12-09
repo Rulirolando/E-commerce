@@ -51,6 +51,7 @@ export type UserMinAggregateOutputType = {
   failedLoginAttempts: number | null
   loginLockedUntil: Date | null
   adminCode: string | null
+  activeSessionId: string | null
 }
 
 export type UserMaxAggregateOutputType = {
@@ -70,6 +71,7 @@ export type UserMaxAggregateOutputType = {
   failedLoginAttempts: number | null
   loginLockedUntil: Date | null
   adminCode: string | null
+  activeSessionId: string | null
 }
 
 export type UserCountAggregateOutputType = {
@@ -89,6 +91,7 @@ export type UserCountAggregateOutputType = {
   failedLoginAttempts: number
   loginLockedUntil: number
   adminCode: number
+  activeSessionId: number
   _all: number
 }
 
@@ -118,6 +121,7 @@ export type UserMinAggregateInputType = {
   failedLoginAttempts?: true
   loginLockedUntil?: true
   adminCode?: true
+  activeSessionId?: true
 }
 
 export type UserMaxAggregateInputType = {
@@ -137,6 +141,7 @@ export type UserMaxAggregateInputType = {
   failedLoginAttempts?: true
   loginLockedUntil?: true
   adminCode?: true
+  activeSessionId?: true
 }
 
 export type UserCountAggregateInputType = {
@@ -156,6 +161,7 @@ export type UserCountAggregateInputType = {
   failedLoginAttempts?: true
   loginLockedUntil?: true
   adminCode?: true
+  activeSessionId?: true
   _all?: true
 }
 
@@ -262,6 +268,7 @@ export type UserGroupByOutputType = {
   failedLoginAttempts: number
   loginLockedUntil: Date | null
   adminCode: string | null
+  activeSessionId: string | null
   _count: UserCountAggregateOutputType | null
   _avg: UserAvgAggregateOutputType | null
   _sum: UserSumAggregateOutputType | null
@@ -304,6 +311,7 @@ export type UserWhereInput = {
   failedLoginAttempts?: Prisma.IntFilter<"User"> | number
   loginLockedUntil?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   adminCode?: Prisma.StringNullableFilter<"User"> | string | null
+  activeSessionId?: Prisma.StringNullableFilter<"User"> | string | null
   products?: Prisma.ProductListRelationFilter
   loves?: Prisma.LoveListRelationFilter
   carts?: Prisma.CartListRelationFilter
@@ -338,6 +346,7 @@ export type UserOrderByWithRelationInput = {
   failedLoginAttempts?: Prisma.SortOrder
   loginLockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   adminCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  activeSessionId?: Prisma.SortOrderInput | Prisma.SortOrder
   products?: Prisma.ProductOrderByRelationAggregateInput
   loves?: Prisma.LoveOrderByRelationAggregateInput
   carts?: Prisma.CartOrderByRelationAggregateInput
@@ -375,6 +384,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   failedLoginAttempts?: Prisma.IntFilter<"User"> | number
   loginLockedUntil?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   adminCode?: Prisma.StringNullableFilter<"User"> | string | null
+  activeSessionId?: Prisma.StringNullableFilter<"User"> | string | null
   products?: Prisma.ProductListRelationFilter
   loves?: Prisma.LoveListRelationFilter
   carts?: Prisma.CartListRelationFilter
@@ -409,6 +419,7 @@ export type UserOrderByWithAggregationInput = {
   failedLoginAttempts?: Prisma.SortOrder
   loginLockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   adminCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  activeSessionId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
   _avg?: Prisma.UserAvgOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
@@ -436,6 +447,7 @@ export type UserScalarWhereWithAggregatesInput = {
   failedLoginAttempts?: Prisma.IntWithAggregatesFilter<"User"> | number
   loginLockedUntil?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   adminCode?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  activeSessionId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
 }
 
 export type UserCreateInput = {
@@ -455,6 +467,7 @@ export type UserCreateInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -489,6 +502,7 @@ export type UserUncheckedCreateInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -523,6 +537,7 @@ export type UserUpdateInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -557,6 +572,7 @@ export type UserUncheckedUpdateInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -591,6 +607,7 @@ export type UserCreateManyInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
 }
 
 export type UserUpdateManyMutationInput = {
@@ -610,6 +627,7 @@ export type UserUpdateManyMutationInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type UserUncheckedUpdateManyInput = {
@@ -629,6 +647,7 @@ export type UserUncheckedUpdateManyInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type UserCountOrderByAggregateInput = {
@@ -648,6 +667,7 @@ export type UserCountOrderByAggregateInput = {
   failedLoginAttempts?: Prisma.SortOrder
   loginLockedUntil?: Prisma.SortOrder
   adminCode?: Prisma.SortOrder
+  activeSessionId?: Prisma.SortOrder
 }
 
 export type UserAvgOrderByAggregateInput = {
@@ -671,6 +691,7 @@ export type UserMaxOrderByAggregateInput = {
   failedLoginAttempts?: Prisma.SortOrder
   loginLockedUntil?: Prisma.SortOrder
   adminCode?: Prisma.SortOrder
+  activeSessionId?: Prisma.SortOrder
 }
 
 export type UserMinOrderByAggregateInput = {
@@ -690,6 +711,7 @@ export type UserMinOrderByAggregateInput = {
   failedLoginAttempts?: Prisma.SortOrder
   loginLockedUntil?: Prisma.SortOrder
   adminCode?: Prisma.SortOrder
+  activeSessionId?: Prisma.SortOrder
 }
 
 export type UserSumOrderByAggregateInput = {
@@ -956,6 +978,7 @@ export type UserCreateWithoutAccountInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -989,6 +1012,7 @@ export type UserUncheckedCreateWithoutAccountInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -1038,6 +1062,7 @@ export type UserUpdateWithoutAccountInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -1071,6 +1096,7 @@ export type UserUncheckedUpdateWithoutAccountInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -1104,6 +1130,7 @@ export type UserCreateWithoutNotificationsInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -1137,6 +1164,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -1186,6 +1214,7 @@ export type UserUpdateWithoutNotificationsInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -1219,6 +1248,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -1252,6 +1282,7 @@ export type UserCreateWithoutAddressesInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -1285,6 +1316,7 @@ export type UserUncheckedCreateWithoutAddressesInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -1334,6 +1366,7 @@ export type UserUpdateWithoutAddressesInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -1367,6 +1400,7 @@ export type UserUncheckedUpdateWithoutAddressesInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -1400,6 +1434,7 @@ export type UserCreateWithoutProductsInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutBuyerInput
@@ -1433,6 +1468,7 @@ export type UserUncheckedCreateWithoutProductsInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutBuyerInput
@@ -1482,6 +1518,7 @@ export type UserUpdateWithoutProductsInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutBuyerNestedInput
@@ -1515,6 +1552,7 @@ export type UserUncheckedUpdateWithoutProductsInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutBuyerNestedInput
@@ -1548,6 +1586,7 @@ export type UserCreateWithoutLovesInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutBuyerInput
@@ -1581,6 +1620,7 @@ export type UserUncheckedCreateWithoutLovesInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutBuyerInput
@@ -1630,6 +1670,7 @@ export type UserUpdateWithoutLovesInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutBuyerNestedInput
@@ -1663,6 +1704,7 @@ export type UserUncheckedUpdateWithoutLovesInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutBuyerNestedInput
@@ -1696,6 +1738,7 @@ export type UserCreateWithoutOrdersInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -1729,6 +1772,7 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -1778,6 +1822,7 @@ export type UserUpdateWithoutOrdersInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -1811,6 +1856,7 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -1844,6 +1890,7 @@ export type UserCreateWithoutReviewInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -1877,6 +1924,7 @@ export type UserUncheckedCreateWithoutReviewInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -1926,6 +1974,7 @@ export type UserUpdateWithoutReviewInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -1959,6 +2008,7 @@ export type UserUncheckedUpdateWithoutReviewInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -1992,6 +2042,7 @@ export type UserCreateWithoutCartsInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutBuyerInput
@@ -2025,6 +2076,7 @@ export type UserUncheckedCreateWithoutCartsInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutBuyerInput
@@ -2074,6 +2126,7 @@ export type UserUpdateWithoutCartsInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutBuyerNestedInput
@@ -2107,6 +2160,7 @@ export type UserUncheckedUpdateWithoutCartsInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutBuyerNestedInput
@@ -2140,6 +2194,7 @@ export type UserCreateWithoutChatRooms1Input = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -2173,6 +2228,7 @@ export type UserUncheckedCreateWithoutChatRooms1Input = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -2211,6 +2267,7 @@ export type UserCreateWithoutChatRooms2Input = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -2244,6 +2301,7 @@ export type UserUncheckedCreateWithoutChatRooms2Input = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -2293,6 +2351,7 @@ export type UserUpdateWithoutChatRooms1Input = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -2326,6 +2385,7 @@ export type UserUncheckedUpdateWithoutChatRooms1Input = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -2370,6 +2430,7 @@ export type UserUpdateWithoutChatRooms2Input = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -2403,6 +2464,7 @@ export type UserUncheckedUpdateWithoutChatRooms2Input = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -2436,6 +2498,7 @@ export type UserCreateWithoutMessagesInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -2469,6 +2532,7 @@ export type UserUncheckedCreateWithoutMessagesInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -2518,6 +2582,7 @@ export type UserUpdateWithoutMessagesInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -2551,6 +2616,7 @@ export type UserUncheckedUpdateWithoutMessagesInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -2584,6 +2650,7 @@ export type UserCreateWithoutBankAccountInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -2617,6 +2684,7 @@ export type UserUncheckedCreateWithoutBankAccountInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -2666,6 +2734,7 @@ export type UserUpdateWithoutBankAccountInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -2699,6 +2768,7 @@ export type UserUncheckedUpdateWithoutBankAccountInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -2732,6 +2802,7 @@ export type UserCreateWithoutPayoutsInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -2765,6 +2836,7 @@ export type UserUncheckedCreateWithoutPayoutsInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -2814,6 +2886,7 @@ export type UserUpdateWithoutPayoutsInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -2847,6 +2920,7 @@ export type UserUncheckedUpdateWithoutPayoutsInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -2880,6 +2954,7 @@ export type UserCreateWithoutStoreInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -2913,6 +2988,7 @@ export type UserUncheckedCreateWithoutStoreInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -2962,6 +3038,7 @@ export type UserUpdateWithoutStoreInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -2995,6 +3072,7 @@ export type UserUncheckedUpdateWithoutStoreInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -3028,6 +3106,7 @@ export type UserCreateWithoutOAuthAuthCodeInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveCreateNestedManyWithoutUserInput
   carts?: Prisma.CartCreateNestedManyWithoutUserInput
@@ -3061,6 +3140,7 @@ export type UserUncheckedCreateWithoutOAuthAuthCodeInput = {
   failedLoginAttempts?: number
   loginLockedUntil?: Date | string | null
   adminCode?: string | null
+  activeSessionId?: string | null
   products?: Prisma.ProductUncheckedCreateNestedManyWithoutOwnerInput
   loves?: Prisma.LoveUncheckedCreateNestedManyWithoutUserInput
   carts?: Prisma.CartUncheckedCreateNestedManyWithoutUserInput
@@ -3110,6 +3190,7 @@ export type UserUpdateWithoutOAuthAuthCodeInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUpdateManyWithoutUserNestedInput
@@ -3143,6 +3224,7 @@ export type UserUncheckedUpdateWithoutOAuthAuthCodeInput = {
   failedLoginAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   loginLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   adminCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   products?: Prisma.ProductUncheckedUpdateManyWithoutOwnerNestedInput
   loves?: Prisma.LoveUncheckedUpdateManyWithoutUserNestedInput
   carts?: Prisma.CartUncheckedUpdateManyWithoutUserNestedInput
@@ -3315,6 +3397,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   failedLoginAttempts?: boolean
   loginLockedUntil?: boolean
   adminCode?: boolean
+  activeSessionId?: boolean
   products?: boolean | Prisma.User$productsArgs<ExtArgs>
   loves?: boolean | Prisma.User$lovesArgs<ExtArgs>
   carts?: boolean | Prisma.User$cartsArgs<ExtArgs>
@@ -3350,6 +3433,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   failedLoginAttempts?: boolean
   loginLockedUntil?: boolean
   adminCode?: boolean
+  activeSessionId?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -3369,6 +3453,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   failedLoginAttempts?: boolean
   loginLockedUntil?: boolean
   adminCode?: boolean
+  activeSessionId?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectScalar = {
@@ -3388,9 +3473,10 @@ export type UserSelectScalar = {
   failedLoginAttempts?: boolean
   loginLockedUntil?: boolean
   adminCode?: boolean
+  activeSessionId?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "role" | "username" | "email" | "password" | "emailVerified" | "nama" | "noTelp" | "createdAt" | "updatedAt" | "tanggalLahir" | "jenisKelamin" | "imgProfile" | "failedLoginAttempts" | "loginLockedUntil" | "adminCode", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "role" | "username" | "email" | "password" | "emailVerified" | "nama" | "noTelp" | "createdAt" | "updatedAt" | "tanggalLahir" | "jenisKelamin" | "imgProfile" | "failedLoginAttempts" | "loginLockedUntil" | "adminCode" | "activeSessionId", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   products?: boolean | Prisma.User$productsArgs<ExtArgs>
   loves?: boolean | Prisma.User$lovesArgs<ExtArgs>
@@ -3448,6 +3534,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     failedLoginAttempts: number
     loginLockedUntil: Date | null
     adminCode: string | null
+    activeSessionId: string | null
   }, ExtArgs["result"]["user"]>
   composites: {}
 }
@@ -3902,6 +3989,7 @@ export interface UserFieldRefs {
   readonly failedLoginAttempts: Prisma.FieldRef<"User", 'Int'>
   readonly loginLockedUntil: Prisma.FieldRef<"User", 'DateTime'>
   readonly adminCode: Prisma.FieldRef<"User", 'String'>
+  readonly activeSessionId: Prisma.FieldRef<"User", 'String'>
 }
     
 

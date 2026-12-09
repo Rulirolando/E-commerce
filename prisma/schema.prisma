@@ -24,6 +24,7 @@ model User {
   failedLoginAttempts Int         @default(0)
   loginLockedUntil    DateTime?
   adminCode           String?
+  activeSessionId     String?
 
   products    Product[]
   loves     Love[]

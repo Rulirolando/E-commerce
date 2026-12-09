@@ -52,6 +52,7 @@ function LoginFormContent() {
   const [savedCallbackUrl, setSavedCallbackUrl] = useState("");
 
   const rawCallbackUrl = searchParams.get("callbackUrl") || "";
+  const isTabReplaced = searchParams.get("reason") === "tab_replaced";
   const fromQuery = parseSafePath(rawCallbackUrl);
 
   const activeCallbackUrl =
@@ -202,6 +203,13 @@ function LoginFormContent() {
         </div>
 
         <p className="text-blue-400 text-xl font-bold mt-4">Masuk</p>
+
+        {isTabReplaced && !error && (
+          <div className="bg-amber-50 text-amber-700 text-xs p-3 rounded-lg my-2 border border-amber-200 text-center font-medium">
+            Halaman yang sama dibuka di tab lain, sehingga tab ini dialihkan ke
+            halaman login.
+          </div>
+        )}
 
         {error && (
           <div className="bg-red-50 text-red-500 text-xs p-3 rounded-lg my-2 border border-red-100 text-center font-medium">

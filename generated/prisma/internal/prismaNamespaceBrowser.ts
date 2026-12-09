@@ -107,7 +107,8 @@ export const UserScalarFieldEnum = {
   imgProfile: 'imgProfile',
   failedLoginAttempts: 'failedLoginAttempts',
   loginLockedUntil: 'loginLockedUntil',
-  adminCode: 'adminCode'
+  adminCode: 'adminCode',
+  activeSessionId: 'activeSessionId'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
