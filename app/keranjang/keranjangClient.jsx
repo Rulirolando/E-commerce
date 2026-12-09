@@ -50,8 +50,8 @@ export default function KeranjangPage() {
       }
       return data;
     },
-    onSuccess: (data) => {
-      if (window.snap && data.token) {
+    onSuccess: () => {
+      /*  if (window.snap && data.token) {
         window.snap.pay(data.token, {
           onSuccess: function () {
             alert("Pembayaran Berhasil!");
@@ -74,11 +74,15 @@ export default function KeranjangPage() {
         alert(
           "Token pembayaran Midtrans tidak ditemukan atau Snap belum siap.",
         );
-      }
+      } */
+      alert("Checkout berhasil! Pesanan dan pembayaran telah dicatat.");
       setSelectProduk([]);
       queryClient.invalidateQueries({
         queryKey: ["cart", currentUser?.user?.id],
       });
+      if (currentUser?.user?.id) {
+        router.push(`/profile/${currentUser.user.id}`);
+      }
     },
     onError: (error) => {
       console.error("Checkout Error:", error);

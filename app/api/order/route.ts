@@ -3,17 +3,17 @@ import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/app/auth";
 import { sendToRabbitMQ } from "@/lib/rabbitmq";
-import midtransClient from "midtrans-client";
+//import midtransClient from "midtrans-client";
 import type { Prisma } from "@/generated/prisma/client";
 import { encrypt } from "@/lib/encryption";
 
 export const runtime = "nodejs";
 
-const snap = new midtransClient.Snap({
+/* const snap = new midtransClient.Snap({
   isProduction: process.env.MIDTRANS_IS_PRODUCTION === "true",
   serverKey: process.env.MIDTRANS_SERVER_KEY!,
   clientKey: process.env.MIDTRANS_CLIENT_KEY!,
-});
+}); */
 
 function validText(value: unknown, max: number): value is string {
   return (
@@ -190,18 +190,52 @@ export async function POST(req: Request) {
         author: variant.product.ownerId,
         buyerId,
         produkId: variant.id,
-        status: "Belum dibayar",
+        //status: "Belum dibayar",
+        status: "Sudah dibayar",
         transactionId,
       };
     });
 
     try {
       await prisma.$transaction(async (tx) => {
+        for (const [variantId, quantity] of counts) {
+          const updatedVariant = await tx.variation.updateMany({
+            where: {
+              id: variantId,
+              stok: {
+                gte: quantity,
+              },
+            },
+            data: {
+              stok: {
+                decrement: quantity,
+              },
+              terjual: {
+                increment: quantity,
+              },
+            },
+          });
+
+          if (updatedVariant.count !== 1) {
+            throw new Error("STOK_TIDAK_CUKUP");
+          }
+        }
+
         await tx.order.createMany({
           data: orderRows,
         });
       });
     } catch (dbError) {
+      if (dbError instanceof Error && dbError.message === "STOK_TIDAK_CUKUP") {
+        return NextResponse.json(
+          {
+            message:
+              "Stok variasi produk tidak mencukupi atau baru saja habis.",
+          },
+          { status: 409 },
+        );
+      }
+
       console.error("Gagal menyimpan order & update stok:", dbError);
       return NextResponse.json(
         { message: "Gagal memproses pesanan karena perubahan stok." },
@@ -209,9 +243,9 @@ export async function POST(req: Request) {
       );
     }
 
-    let transaction;
+    //let transaction;
 
-    try {
+    /* try {
       transaction = await snap.createTransaction({
         transaction_details: {
           order_id: transactionId,
@@ -245,7 +279,7 @@ export async function POST(req: Request) {
       });
 
       throw paymentError;
-    }
+    } */
 
     try {
       await sendToRabbitMQ("app_notification_queue_v2", {
@@ -260,7 +294,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json(
       {
-        token: transaction.token,
+        // token: transaction.token,
+        message: "Pesanan berhasil dibuat dan pembayaran dicatat.",
         transactionId,
       },
       { status: 201 },

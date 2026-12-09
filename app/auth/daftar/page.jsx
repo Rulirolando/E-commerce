@@ -4,7 +4,7 @@ import { useState, useActionState, useEffect, Suspense } from "react";
 import { useFormStatus } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { registerUser, googleSignIn } from "../../action/register";
+import { registerUser /* googleSignIn */ } from "../../action/register";
 
 function generateClientCsrfToken() {
   if (typeof window === "undefined" || !window.crypto?.getRandomValues) {
@@ -101,7 +101,7 @@ function DaftarContent() {
         </div>
 
         {/* GOOGLE REGISTER */}
-        <form action={googleSignIn}>
+        {/*       <form action={googleSignIn}>
           {activeCallbackUrl && (
             <input type="hidden" name="callbackUrl" value={activeCallbackUrl} />
           )}
@@ -111,7 +111,7 @@ function DaftarContent() {
           >
             Daftar dengan Google
           </button>
-        </form>
+        </form> */}
 
         <p className="text-blue-400 text-xl font-bold mt-4 border-t pt-2 text-center">
           Daftar

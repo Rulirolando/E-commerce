@@ -145,8 +145,8 @@ export default function ProdukDetail({ id }) {
       if (!res.ok) throw new Error(data.message || "Gagal membuat pesanan");
       return data;
     },
-    onSuccess: (data) => {
-      if (window.snap && data.token) {
+    onSuccess: async () => {
+      /* if (window.snap && data.token) {
         window.snap.pay(data.token, {
           onSuccess: async () => {
             await updateStokManual();
@@ -160,8 +160,13 @@ export default function ProdukDetail({ id }) {
         });
       } else {
         alert("Token pembayaran Midtrans tidak ditemukan.");
-      }
+      } */
+      await updateStokManual();
+      alert("Pesanan berhasil dibuat! Pembayaran dicatat secara langsung.");
       resetSelection();
+      if (currentUser?.user?.id) {
+        router.replace(`/profile/${currentUser.user.id}`);
+      }
     },
     onError: (err) => {
       alert(`Error: ${err.message}`);

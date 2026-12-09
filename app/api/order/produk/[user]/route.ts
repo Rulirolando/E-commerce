@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "./../../../../auth";
 import { prisma } from "@/lib/prisma";
+import { decrypt } from "@/lib/encryption";
 
 export async function GET(
   req: Request,
@@ -47,7 +48,16 @@ export async function GET(
       },
     });
 
-    return NextResponse.json(orders);
+    const decryptedOrders = orders.map((order) => ({
+      ...order,
+      namaPenerima: order.namaPenerima
+        ? decrypt(order.namaPenerima)
+        : order.namaPenerima,
+      telepon: order.telepon ? decrypt(order.telepon) : order.telepon,
+      alamat: order.alamat ? decrypt(order.alamat) : order.alamat,
+    }));
+
+    return NextResponse.json(decryptedOrders);
   } catch (error) {
     console.error("Gagal mengambil pesanan produk:", error);
 

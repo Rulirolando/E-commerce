@@ -1,6 +1,6 @@
 "use client";
 
-import { signIn } from "next-auth/react";
+//import { signIn } from "next-auth/react";
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -175,7 +175,7 @@ function LoginFormContent() {
     }
   };
 
-  const handleGoogleLogin = async () => {
+  /*  const handleGoogleLogin = async () => {
     const currentCallback =
       parseSafePath(rawCallbackUrl) ||
       parseSafePath(sessionStorage.getItem("sso_callback_url") || "") ||
@@ -186,7 +186,7 @@ function LoginFormContent() {
       sessionStorage.setItem("sso_callback_url", currentCallback);
     }
     await signIn("google", { callbackUrl: currentCallback });
-  };
+  }; */
 
   const formatCountdown = (secs) => {
     const minutes = Math.floor(secs / 60);
@@ -269,7 +269,7 @@ function LoginFormContent() {
           </button>
         </form>
 
-        <div className="my-4 text-center text-sm text-gray-400">atau</div>
+        {/*  <div className="my-4 text-center text-sm text-gray-400">atau</div>
 
         <button
           onClick={handleGoogleLogin}
@@ -278,7 +278,7 @@ function LoginFormContent() {
         >
           Masuk dengan Google
         </button>
-
+ */}
         <p className="text-blue-400 text-sm mt-4 text-center">
           Belum punya akun?{" "}
           <Link

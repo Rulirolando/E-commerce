@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { SessionProvider } from "next-auth/react";
-import Script from "next/script";
-import { headers } from "next/headers";
+//import Script from "next/script";
+//import { headers } from "next/headers";
 import Providers from "./components/Providers";
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
     <html lang="id" suppressHydrationWarning>
@@ -24,12 +24,12 @@ export default async function RootLayout({
           <Providers>{children}</Providers>
         </SessionProvider>
 
-        <Script
+        {/*  <Script
           src="https://app.sandbox.midtrans.com/snap/snap.js"
           data-client-key={process.env.MIDTRANS_CLIENT_KEY}
           nonce={nonce}
           strategy="afterInteractive"
-        />
+        /> */}
       </body>
     </html>
   );
