@@ -5,28 +5,51 @@ import nodemailer from "nodemailer";
 import { randomInt } from "node:crypto";
 import { encrypt, decrypt } from "@/lib/encryption";
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_SERVER_USER,
-    pass: process.env.EMAIL_SERVER_PASSWORD,
-  },
-});
+export const runtime = "nodejs";
+
+function createMailTransporter() {
+  const user = process.env.EMAIL_SERVER_USER;
+  const pass = process.env.EMAIL_SERVER_PASSWORD;
+
+  if (!user || !pass) {
+    throw new Error(
+      "EMAIL_SERVER_USER atau EMAIL_SERVER_PASSWORD belum dikonfigurasi.",
+    );
+  }
+
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: { user, pass },
+  });
+}
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
+function safeDecrypt(value: string | null | undefined): string {
+  if (!value) return "";
+  try {
+    return decrypt(value);
+  } catch {
+    return value;
+  }
+}
+
 async function findUserByPlainEmail(plainEmail: string) {
   const target = normalizeEmail(plainEmail);
   const users = await prisma.user.findMany();
-  return users.find((u) => normalizeEmail(decrypt(u.email)) === target) || null;
+  return (
+    users.find((u) => normalizeEmail(safeDecrypt(u.email)) === target) || null
+  );
 }
 
 async function findOtpByPlainEmail(plainEmail: string) {
   const target = normalizeEmail(plainEmail);
   const otps = await prisma.otp.findMany();
-  return otps.find((o) => normalizeEmail(decrypt(o.email)) === target) || null;
+  return (
+    otps.find((o) => normalizeEmail(safeDecrypt(o.email)) === target) || null
+  );
 }
 
 export async function POST(req: Request) {
@@ -45,7 +68,6 @@ export async function POST(req: Request) {
       }
 
       const cleanEmail = normalizeEmail(email);
-
       const user = await findUserByPlainEmail(cleanEmail);
 
       if (!user || user.role !== "ADMIN") {
@@ -55,8 +77,11 @@ export async function POST(req: Request) {
         );
       }
 
-      // Verifikasi Kode Akses dari Super Admin (adminCode)
-      if (user.adminCode !== String(adminCode).trim()) {
+      // Dekripsi adminCode sebelum dibandingkan dengan input user
+      const plainAdminCode = safeDecrypt(user.adminCode).trim();
+      const inputAdminCode = String(adminCode).trim();
+
+      if (!plainAdminCode || plainAdminCode !== inputAdminCode) {
         return NextResponse.json(
           { message: "Kode akses dari Super Admin salah." },
           { status: 401 },
@@ -92,8 +117,8 @@ export async function POST(req: Request) {
         }
       }
 
-      const dummyPasswordHash = await bcrypt.hash("ADMIN_BYPASS_PASS", 10);
       if (!user.password) {
+        const dummyPasswordHash = await bcrypt.hash("ADMIN_BYPASS_PASS", 10);
         await prisma.user.update({
           where: { id: user.id },
           data: {
@@ -107,7 +132,7 @@ export async function POST(req: Request) {
       const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
       const encryptedEmail = encrypt(cleanEmail);
       const decryptedUsername = user.username
-        ? decrypt(user.username)
+        ? safeDecrypt(user.username)
         : "Admin";
 
       if (existingOtp) {
@@ -138,8 +163,11 @@ export async function POST(req: Request) {
       }
 
       try {
+        const transporter = createMailTransporter();
+        const sender = process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER!;
+
         await transporter.sendMail({
-          from: `"Rulshop Security" <${process.env.EMAIL_FROM || process.env.EMAIL_SERVER_USER}>`,
+          from: `"Rulshop Security" <${sender}>`,
           to: cleanEmail,
           subject: "Kode OTP Login Admin - Rulshop",
           html: `
