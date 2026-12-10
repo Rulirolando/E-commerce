@@ -6,9 +6,17 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const productId = Number(id);
+
+    if (!Number.isInteger(productId) || productId <= 0) {
+      return NextResponse.json(
+        { error: "ID produk tidak valid" },
+        { status: 400 },
+      );
+    }
 
     const product = await prisma.product.findUnique({
-      where: { id: Number(id) },
+      where: { id: productId },
       include: {
         owner: { select: { username: true, id: true } },
         variations: { include: { images: true, sizes: true } },
@@ -46,6 +54,13 @@ export async function DELETE(
     const { id } = await params;
     const variationId = Number(id);
 
+    if (!Number.isInteger(variationId) || variationId <= 0) {
+      return NextResponse.json(
+        { error: "ID variasi tidak valid" },
+        { status: 400 },
+      );
+    }
+
     const result = await prisma.$transaction(async (tx) => {
       const variation = await tx.variation.findUnique({
         where: { id: variationId },
@@ -79,6 +94,9 @@ export async function DELETE(
     return NextResponse.json(result);
   } catch (error) {
     console.error("DELETE ERROR:", error);
-    return NextResponse.json({ message: error }, { status: 500 });
+    return NextResponse.json(
+      { error: "Terjadi kesalahan saat menghapus variasi" },
+      { status: 500 },
+    );
   }
 }
