@@ -121,11 +121,14 @@ export async function POST(req: Request) {
         );
         return NextResponse.json(
           {
-            error: `Terlalu banyak percobaan login. Silakan tunggu ${remainingSeconds} detik.`,
+            error:
+              "Terlalu banyak percobaan login. Silakan coba lagi beberapa saat lagi.",
             locked: true,
-            remainingSeconds,
           },
-          { status: 429 },
+          {
+            status: 429,
+            headers: { "Retry-After": String(remainingSeconds) },
+          },
         );
       }
 
@@ -143,21 +146,22 @@ export async function POST(req: Request) {
 
         return NextResponse.json(
           {
-            error: "Email atau password salah 3 kali. Silakan tunggu 2 menit.",
+            error:
+              "Terlalu banyak percobaan login. Silakan coba lagi beberapa saat lagi.",
             locked: true,
-            remainingSeconds: 120,
           },
-          { status: 429 },
+          {
+            status: 429,
+            headers: { "Retry-After": "120" },
+          },
         );
       }
 
       unknownEmailAttempts.set(email, current);
-      const remainingAttempts = MAX_ATTEMPTS - current.attempts;
 
       return NextResponse.json(
         {
-          error: `Email atau password salah. Sisa percobaan: ${remainingAttempts} kali.`,
-          remainingAttempts,
+          error: "Email atau password salah.",
         },
         { status: 401 },
       );
@@ -171,11 +175,14 @@ export async function POST(req: Request) {
 
         return NextResponse.json(
           {
-            error: `Terlalu banyak percobaan login. Silakan tunggu ${remainingSeconds} detik.`,
+            error:
+              "Terlalu banyak percobaan login. Silakan coba lagi beberapa saat lagi.",
             locked: true,
-            remainingSeconds,
           },
-          { status: 429 },
+          {
+            status: 429,
+            headers: { "Retry-After": String(remainingSeconds) },
+          },
         );
       }
 
@@ -214,20 +221,20 @@ export async function POST(req: Request) {
 
         return NextResponse.json(
           {
-            error: "Email atau password salah 3 kali. Silakan tunggu 2 menit.",
+            error:
+              "Terlalu banyak percobaan login. Silakan coba lagi beberapa saat lagi.",
             locked: true,
-            remainingSeconds: 120,
           },
-          { status: 429 },
+          {
+            status: 429,
+            headers: { "Retry-After": "120" },
+          },
         );
       }
 
-      const remainingAttempts = MAX_ATTEMPTS - updatedUser.failedLoginAttempts;
-
       return NextResponse.json(
         {
-          error: `Email atau password salah. Sisa percobaan: ${remainingAttempts} kali.`,
-          remainingAttempts,
+          error: "Email atau password salah.",
         },
         { status: 401 },
       );

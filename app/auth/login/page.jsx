@@ -137,8 +137,12 @@ function LoginFormContent() {
       if (!res.ok) {
         setError(data.error || "Email atau password salah.");
 
-        if (data.locked) {
-          const seconds = Number(data.remainingSeconds) || 120;
+        if (data.locked || res.status === 429) {
+          const retryAfter = Number(res.headers.get("Retry-After") || "0");
+          const seconds =
+            retryAfter > 0
+              ? retryAfter
+              : Number(data.remainingSeconds) || 120;
           setLockSeconds(seconds);
         }
       } else {
