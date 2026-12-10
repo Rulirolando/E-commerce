@@ -9,7 +9,7 @@ export const proxy = auth((request: NextRequest) => {
     "default-src 'self'",
     isDev
       ? `script-src 'self' 'nonce-${nonce}' 'unsafe-eval'`
-      : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+      : `script-src 'self' 'nonce-${nonce}'`,
     `style-src 'self' 'nonce-${nonce}' https://fonts.googleapis.com`,
     "img-src 'self' data: blob:",
     "font-src 'self' data: https://fonts.gstatic.com",
